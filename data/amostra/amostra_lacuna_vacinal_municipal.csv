@@ -1,0 +1,11 @@
+uf,municipio,ano,vacina,dose_ou_esquema,cobertura_pct,abandono_pct,meta_cobertura_pct,cobertura_caiu_periodo_anterior
+SP,São Paulo,2026,Tríplice viral,Segunda dose,88.4,9.2,95,true
+SP,Guarulhos,2026,Tríplice viral,Segunda dose,84.7,12.4,95,true
+SP,São Bernardo do Campo,2026,Tríplice viral,Segunda dose,91.2,7.8,95,false
+RJ,Rio de Janeiro,2026,Tríplice viral,Segunda dose,86.1,10.5,95,true
+MG,Belo Horizonte,2026,Tríplice viral,Segunda dose,90.8,6.2,95,false
+BA,Salvador,2026,Tríplice viral,Segunda dose,82.9,14.1,95,true
+PE,Recife,2026,Tríplice viral,Segunda dose,89.6,8.4,95,false
+PR,Curitiba,2026,Tríplice viral,Segunda dose,93.1,4.9,95,false
+RS,Porto Alegre,2026,Tríplice viral,Segunda dose,87.8,9.9,95,true
+GO,Goiânia,2026,Tríplice viral,Segunda dose,85.5,11.8,95,true

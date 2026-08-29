@@ -1,0 +1,11 @@
+uf,municipio,ano,vacina,dose_ou_esquema,cobertura_pct,abandono_pct,meta_cobertura_pct,cobertura_caiu_periodo_anterior,lacuna_cobertura_pct,componente_cobertura,componente_abandono,componente_queda,pontuacao_vulnerabilidade
+BA,Salvador,2026,Tríplice viral,Segunda dose,82.9,14.1,95,True,12.099999999999994,7.642105263157891,3.525,15.0,26.17
+SP,Guarulhos,2026,Tríplice viral,Segunda dose,84.7,12.4,95,True,10.299999999999997,6.505263157894735,3.1,15.0,24.61
+GO,Goiânia,2026,Tríplice viral,Segunda dose,85.5,11.8,95,True,9.5,6.0,2.95,15.0,23.95
+RJ,Rio de Janeiro,2026,Tríplice viral,Segunda dose,86.1,10.5,95,True,8.900000000000006,5.621052631578951,2.625,15.0,23.25
+RS,Porto Alegre,2026,Tríplice viral,Segunda dose,87.8,9.9,95,True,7.200000000000003,4.547368421052633,2.475,15.0,22.02
+SP,São Paulo,2026,Tríplice viral,Segunda dose,88.4,9.2,95,True,6.599999999999994,4.168421052631575,2.3,15.0,21.47
+PE,Recife,2026,Tríplice viral,Segunda dose,89.6,8.4,95,False,5.400000000000006,3.410526315789477,2.1,0.0,5.51
+SP,São Bernardo do Campo,2026,Tríplice viral,Segunda dose,91.2,7.8,95,False,3.799999999999997,2.399999999999998,1.95,0.0,4.35
+MG,Belo Horizonte,2026,Tríplice viral,Segunda dose,90.8,6.2,95,False,4.200000000000003,2.65263157894737,1.55,0.0,4.2
+PR,Curitiba,2026,Tríplice viral,Segunda dose,93.1,4.9,95,False,1.9000000000000057,1.2000000000000035,1.225,0.0,2.43
