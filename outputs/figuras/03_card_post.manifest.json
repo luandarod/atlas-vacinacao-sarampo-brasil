@@ -1,0 +1,17 @@
+{
+  "artifact": "single-frame",
+  "dimensions": {
+    "width": 1080,
+    "height": 1350
+  },
+  "topic": "triagem de cobertura vacinal contra sarampo",
+  "data_status": "amostra sintética; não representa achado municipal real",
+  "primary_finding": {
+    "municipio": "Salvador",
+    "uf": "BA",
+    "coverage_pct": 82.9,
+    "target_pct": 95.0,
+    "gap_percentage_points": 12.1
+  },
+  "method_note": "Triagem de cobertura sem escore composto e sem inferência de risco."
+}

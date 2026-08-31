@@ -1,89 +1,55 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
 import pandas as pd
+from PIL import Image, ImageDraw, ImageFont
 
-from src.pontuacao import calcular_pontuacao_vulnerabilidade
+from src.pontuacao import preparar_triagem_cobertura
+from src.social_tokens import DESTAQUE, FUNDO, LINHA, PRIMARIA, TEXTO_APOIO, TINTA
 
 
 LARGURA = 1080
 ALTURA = 1350
 ESCALA = 2
 
-PAPEL = "#f8f1e7"
-TINTA = "#13232b"
-TEXTO = "#40525b"
-TEXTO_FRACO = "#7b8b91"
-LINHA = "#ddcdb8"
-TRILHO = "#eadfce"
-VERMELHO = "#df5b4f"
-VERMELHO_CLARO = "#f3ded8"
-VERDE = "#2f8a82"
-AMARELO = "#c99538"
-AZUL = "#113642"
-AZUL_2 = "#24515c"
-BRANCO = "#fffdfa"
+MARGEM = 78
 
 
-def _xy(valor: int | float) -> int:
-    return int(round(valor * ESCALA))
+def _px(valor: int | float) -> int:
+    return round(valor * ESCALA)
 
 
-def _fonte(arquivo: str, tamanho: int) -> ImageFont.FreeTypeFont:
-    caminho = Path("C:/Windows/Fonts") / arquivo
+def _fonte(nome: str, tamanho: int) -> ImageFont.FreeTypeFont:
+    caminho = Path("C:/Windows/Fonts") / nome
     if not caminho.exists():
         caminho = Path("C:/Windows/Fonts/segoeui.ttf")
-    return ImageFont.truetype(str(caminho), tamanho * ESCALA)
+    return ImageFont.truetype(str(caminho), _px(tamanho))
 
 
 def _texto(
     desenho: ImageDraw.ImageDraw,
-    x: int,
-    y: int,
+    xy: tuple[int, int],
     texto: str,
     fonte: ImageFont.FreeTypeFont,
     cor: str,
     anchor: str | None = None,
 ) -> None:
-    desenho.text((_xy(x), _xy(y)), texto, font=fonte, fill=cor, anchor=anchor)
+    desenho.text((_px(xy[0]), _px(xy[1])), texto, fill=cor, font=fonte, anchor=anchor)
 
 
-def _caixa(
+def _quebrar_linhas(
     desenho: ImageDraw.ImageDraw,
-    x0: int,
-    y0: int,
-    x1: int,
-    y1: int,
-    cor: str,
-    raio: int,
-    contorno: str | None = None,
-) -> None:
-    desenho.rounded_rectangle(
-        (_xy(x0), _xy(y0), _xy(x1), _xy(y1)),
-        radius=_xy(raio),
-        fill=cor,
-        outline=contorno,
-        width=_xy(1),
-    )
-
-
-def _texto_em_linhas(
-    desenho: ImageDraw.ImageDraw,
-    x: int,
-    y: int,
     texto: str,
     fonte: ImageFont.FreeTypeFont,
-    cor: str,
     largura: int,
-    entrelinha: int = 8,
-) -> int:
+) -> list[str]:
     linhas: list[str] = []
     atual = ""
     for palavra in texto.split():
         candidata = f"{atual} {palavra}".strip()
-        if desenho.textlength(candidata, font=fonte) <= _xy(largura):
+        if desenho.textlength(candidata, font=fonte) <= _px(largura):
             atual = candidata
         else:
             if atual:
@@ -91,223 +57,161 @@ def _texto_em_linhas(
             atual = palavra
     if atual:
         linhas.append(atual)
+    return linhas
 
+
+def _bloco_texto(
+    desenho: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    texto: str,
+    fonte: ImageFont.FreeTypeFont,
+    cor: str,
+    largura: int,
+    entrelinha: int,
+) -> int:
     cursor = y
-    altura_linha = (fonte.getbbox("Ag")[3] - fonte.getbbox("Ag")[1]) / ESCALA
-    for linha in linhas:
-        _texto(desenho, x, int(cursor), linha, fonte, cor)
-        cursor += altura_linha + entrelinha
-    return int(cursor)
+    altura = (fonte.getbbox("Ag")[3] - fonte.getbbox("Ag")[1]) / ESCALA
+    for linha in _quebrar_linhas(desenho, texto, fonte, largura):
+        _texto(desenho, (x, round(cursor)), linha, fonte, cor)
+        cursor += altura + entrelinha
+    return round(cursor)
 
 
-def _cor(valor: float) -> str:
-    return VERMELHO if valor >= 20 else VERDE
+def _marcador(
+    desenho: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    rotulo: str,
+    valor: str,
+    alinhamento: str,
+) -> None:
+    etiqueta = _fonte("CascadiaMono.ttf", 15)
+    numero = _fonte("segoeuib.ttf", 56)
+    ancora = "la" if alinhamento == "esquerda" else "ra"
+    _texto(desenho, (x, y), rotulo, etiqueta, TEXTO_APOIO, ancora)
+    _texto(desenho, (x, y + 30), valor, numero, TINTA, ancora)
 
 
-def _ranking(desenho: ImageDraw.ImageDraw, dados: pd.DataFrame) -> None:
-    titulo = _fonte("segoeuib.ttf", 31)
-    apoio = _fonte("segoeui.ttf", 18)
-    rotulo = _fonte("segoeui.ttf", 19)
-    rotulo_bold = _fonte("segoeuib.ttf", 19)
-    valor_fonte = _fonte("segoeuib.ttf", 18)
-    tick_fonte = _fonte("segoeui.ttf", 15)
+def _regua_de_cobertura(
+    desenho: ImageDraw.ImageDraw,
+    cobertura: float,
+    meta: float,
+    lacuna: float,
+    municipio: str,
+    uf: str,
+) -> None:
+    x0 = MARGEM
+    x1 = LARGURA - MARGEM
+    y = 900
+    escala_min, escala_max = 80.0, 100.0
+    mapa = lambda valor: x0 + (valor - escala_min) / (escala_max - escala_min) * (x1 - x0)
+    x_cobertura = round(mapa(cobertura))
+    x_meta = round(mapa(meta))
 
-    x0 = 78
-    y0 = 420
-    label_x = 78
-    barra_x = 350
-    valor_x = 965
-    trilho_w = 560
-    linha_h = 52
-    maximo = 30
+    legenda = _fonte("CascadiaMono.ttf", 15)
+    grande = _fonte("segoeuib.ttf", 66)
+    medio = _fonte("segoeuib.ttf", 25)
+    corpo = _fonte("segoeui.ttf", 20)
 
-    _texto(desenho, x0, y0, "Ranking de prioridade", titulo, TINTA)
-    _texto(
-        desenho,
-        x0,
-        y0 + 43,
-        "Quanto maior a barra, mais cedo eu revisaria cobertura e dado municipal.",
-        apoio,
-        TEXTO,
+    _texto(desenho, (x0, 668), f"{municipio.upper()}, {uf}  |  MAIOR LACUNA DA AMOSTRA", legenda, PRIMARIA)
+    _marcador(desenho, x0, 710, "COBERTURA REGISTRADA", f"{cobertura:.1f}%".replace(".", ","), "esquerda")
+    _marcador(desenho, x1, 710, "META DO PNI", f"{meta:.0f}%", "direita")
+
+    desenho.line([(_px(x0), _px(y)), (_px(x1), _px(y))], fill=LINHA, width=_px(3))
+    desenho.line([(_px(x_cobertura), _px(y)), (_px(x_meta), _px(y))], fill=DESTAQUE, width=_px(12))
+    desenho.ellipse(
+        (_px(x_cobertura - 12), _px(y - 12), _px(x_cobertura + 12), _px(y + 12)),
+        fill=PRIMARIA,
     )
+    desenho.line([(_px(x_meta), _px(y - 42)), (_px(x_meta), _px(y + 42))], fill=TINTA, width=_px(3))
 
-    grade_topo = y0 + 94
-    grade_base = grade_topo + linha_h * len(dados) - 22
-    for tick in [0, 10, 20, 30]:
-        tx = barra_x + int(trilho_w * tick / maximo)
-        desenho.line(
-            [(_xy(tx), _xy(grade_topo - 20)), (_xy(tx), _xy(grade_base))],
-            fill=LINHA,
-            width=_xy(1),
-        )
-        _texto(desenho, tx, grade_base + 18, str(tick), tick_fonte, TEXTO_FRACO, anchor="ma")
+    meio = round((x_cobertura + x_meta) / 2)
+    _texto(desenho, (meio, 794), f"{lacuna:.1f} p.p.".replace(".", ","), grande, DESTAQUE, "ma")
+    _texto(desenho, (meio, 872), "abaixo da meta", corpo, TEXTO_APOIO, "ma")
 
-    for i, linha in enumerate(dados.itertuples()):
-        y = grade_topo + i * linha_h
-        valor = float(linha.pontuacao_vulnerabilidade)
-        largura = int(trilho_w * valor / maximo)
-        cidade = f"{linha.municipio} {linha.uf}"
-        fonte_cidade = rotulo_bold if i == 0 else rotulo
+    for tick in (80, 85, 90, 95, 100):
+        x = round(mapa(tick))
+        desenho.line([(_px(x), _px(y + 18)), (_px(x), _px(y + 30))], fill=LINHA, width=_px(2))
+        _texto(desenho, (x, y + 52), str(tick), legenda, TEXTO_APOIO, "ma")
 
-        _texto(desenho, label_x, y + 13, cidade, fonte_cidade, TINTA)
-        _caixa(desenho, barra_x, y, barra_x + trilho_w, y + 27, TRILHO, 14)
-        _caixa(desenho, barra_x, y, barra_x + largura, y + 27, _cor(valor), 14)
-        _texto(desenho, valor_x, y + 13, f"{valor:.1f}", valor_fonte, TINTA, anchor="rm")
+    _texto(desenho, (x0, 997), "cobertura da tríplice viral (%)", corpo, TEXTO_APOIO)
+    _texto(desenho, (x0, 1050), "A lacuna organiza uma revisão. Não estima risco de surto.", medio, TINTA)
 
 
-def _dispersao(desenho: ImageDraw.ImageDraw, dados: pd.DataFrame) -> None:
-    titulo = _fonte("segoeuib.ttf", 25)
-    apoio = _fonte("segoeui.ttf", 16)
-    miuda = _fonte("segoeui.ttf", 13)
-    miuda_bold = _fonte("segoeuib.ttf", 13)
-
-    x0 = 78
-    y0 = 930
-    w = 455
-    h = 240
-    px0 = x0 + 42
-    py0 = y0 + 78
-    px1 = x0 + w - 34
-    py1 = y0 + h - 48
-
-    _caixa(desenho, x0 - 8, y0 - 20, x0 + w, y0 + h + 20, BRANCO, 28, "#eadcc9")
-    _texto(desenho, x0 + 24, y0 + 18, "Cobertura x abandono", titulo, TINTA)
-    _texto(desenho, x0 + 24, y0 + 52, "Pontos sem rótulo para não embolar.", apoio, TEXTO)
-
-    desenho.rectangle((_xy(px0), _xy(py0), _xy(px1), _xy(py1)), fill="#fff2e9")
-    min_x, max_x = 82, 96
-    min_y, max_y = 4, 15
-
-    def mapa_x(valor: float) -> int:
-        return int(px0 + (valor - min_x) / (max_x - min_x) * (px1 - px0))
-
-    def mapa_y(valor: float) -> int:
-        return int(py1 - (valor - min_y) / (max_y - min_y) * (py1 - py0))
-
-    meta = mapa_x(95)
-    desenho.rectangle((_xy(px0), _xy(py0), _xy(meta), _xy(py1)), fill=VERMELHO_CLARO)
-    for tick in [85, 90, 95]:
-        tx = mapa_x(tick)
-        desenho.line([(_xy(tx), _xy(py0)), (_xy(tx), _xy(py1))], fill=LINHA, width=_xy(1))
-        _texto(desenho, tx, py1 + 14, str(tick), miuda, TEXTO_FRACO, anchor="ma")
-    for tick in [5, 10, 15]:
-        ty = mapa_y(tick)
-        desenho.line([(_xy(px0), _xy(ty)), (_xy(px1), _xy(ty))], fill=LINHA, width=_xy(1))
-        _texto(desenho, px0 - 9, ty, str(tick), miuda, TEXTO_FRACO, anchor="rm")
-
-    desenho.line([(_xy(meta), _xy(py0)), (_xy(meta), _xy(py1))], fill=AZUL, width=_xy(3))
-    _texto(desenho, meta - 7, py0 - 20, "meta 95%", miuda_bold, AZUL, anchor="ra")
-
-    for linha in dados.itertuples():
-        valor = float(linha.pontuacao_vulnerabilidade)
-        cx = mapa_x(float(linha.cobertura_pct))
-        cy = mapa_y(float(linha.abandono_pct))
-        raio = 7 + int(valor / 5)
-        desenho.ellipse(
-            (_xy(cx - raio), _xy(cy - raio), _xy(cx + raio), _xy(cy + raio)),
-            fill=_cor(valor),
-            outline=BRANCO,
-            width=_xy(3),
-        )
-
-    _texto(desenho, px0, py1 + 43, "cobertura (%)", miuda, TEXTO_FRACO)
-
-
-def _nota(desenho: ImageDraw.ImageDraw, maior: pd.Series) -> None:
-    titulo = _fonte("segoeuib.ttf", 28)
-    corpo = _fonte("segoeui.ttf", 22)
-    destaque = _fonte("segoeuib.ttf", 20)
-
-    x0 = 612
-    y0 = 910
-    _caixa(desenho, x0, y0, 1002, 1190, AZUL, 30)
-    _texto(desenho, x0 + 42, y0 + 48, "Leitura rápida", titulo, BRANCO)
-    _texto_em_linhas(
-        desenho,
-        x0 + 42,
-        y0 + 96,
-        f"{maior['municipio']} lidera a amostra com {maior['pontuacao_vulnerabilidade']:.1f} pontos.",
-        corpo,
-        "#d9e8e6",
-        290,
-        8,
+def _manifesto(caminho_saida: Path, maior: pd.Series) -> None:
+    manifesto = {
+        "artifact": "single-frame",
+        "dimensions": {"width": LARGURA, "height": ALTURA},
+        "topic": "triagem de cobertura vacinal contra sarampo",
+        "data_status": "amostra sintética; não representa achado municipal real",
+        "primary_finding": {
+            "municipio": maior["municipio"],
+            "uf": maior["uf"],
+            "coverage_pct": float(maior["cobertura_pct"]),
+            "target_pct": float(maior["meta_cobertura_pct"]),
+            "gap_percentage_points": float(maior["lacuna_meta_pct"]),
+        },
+        "method_note": "Triagem de cobertura sem escore composto e sem inferência de risco.",
+    }
+    caminho_saida.with_suffix(".manifest.json").write_text(
+        json.dumps(manifesto, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    _texto_em_linhas(
-        desenho,
-        x0 + 42,
-        y0 + 178,
-        "Não é alerta de surto. É fila de checagem.",
-        corpo,
-        "#d9e8e6",
-        290,
-        8,
-    )
-    _texto(desenho, x0 + 42, y0 + 238, "dado de amostra", destaque, AMARELO)
 
 
 def criar_cartao_post(raiz_projeto: Path) -> Path:
     caminho_dados = raiz_projeto / "data" / "amostra" / "amostra_lacuna_vacinal_municipal.csv"
+    maior = preparar_triagem_cobertura(pd.read_csv(caminho_dados)).iloc[0]
     caminho_saida = raiz_projeto / "outputs" / "figuras" / "03_card_post.png"
 
-    dados = pd.read_csv(caminho_dados)
-    pontuacao = calcular_pontuacao_vulnerabilidade(dados)
-    ranking = pontuacao.head(7)
-    maior = pontuacao.iloc[0]
-
-    imagem = Image.new("RGB", (_xy(LARGURA), _xy(ALTURA)), PAPEL)
+    imagem = Image.new("RGB", (_px(LARGURA), _px(ALTURA)), FUNDO)
     desenho = ImageDraw.Draw(imagem)
+    etiqueta = _fonte("CascadiaMono.ttf", 16)
+    titulo = _fonte("segoeuib.ttf", 78)
+    subtitulo = _fonte("segoeui.ttf", 29)
+    nota = _fonte("segoeui.ttf", 18)
 
-    tag = _fonte("segoeuib.ttf", 18)
-    titulo = _fonte("segoeuib.ttf", 65)
-    subtitulo = _fonte("segoeui.ttf", 23)
-    numero = _fonte("segoeuib.ttf", 42)
-    numero_texto = _fonte("segoeui.ttf", 18)
-    rodape = _fonte("segoeui.ttf", 17)
-    link = _fonte("segoeuib.ttf", 19)
+    desenho.rectangle((0, 0, _px(LARGURA), _px(18)), fill=PRIMARIA)
+    _texto(desenho, (MARGEM, 78), "ATLAS DE LACUNAS VACINAIS  /  01", etiqueta, PRIMARIA)
+    desenho.line([(_px(MARGEM), _px(118)), (_px(LARGURA - MARGEM), _px(118))], fill=LINHA, width=_px(1))
 
-    desenho.rectangle((0, 0, _xy(LARGURA), _xy(330)), fill=AZUL)
-    desenho.rectangle((0, _xy(330), _xy(LARGURA), _xy(343)), fill=VERMELHO)
-    desenho.line([(_xy(78), _xy(78)), (_xy(190), _xy(78))], fill=AMARELO, width=_xy(5))
-
-    _texto(desenho, 78, 100, "SARAMPO NO BRASIL", tag, AMARELO)
-    _texto(desenho, 78, 145, "Onde revisar primeiro?", titulo, BRANCO)
-    _texto(
+    y_titulo = _bloco_texto(
         desenho,
-        78,
-        240,
-        "Um estudo em Python para organizar lacunas municipais sem vender previsão de surto.",
-        subtitulo,
-        "#d7e6e3",
-    )
-
-    _caixa(desenho, 790, 94, 1002, 220, AZUL_2, 28)
-    _texto(desenho, 828, 120, "95%", numero, BRANCO)
-    _texto(desenho, 830, 174, "meta usada\nna triagem", numero_texto, "#cfe0dd")
-
-    _ranking(desenho, ranking)
-    _dispersao(desenho, pontuacao)
-    _nota(desenho, maior)
-
-    _texto(
-        desenho,
-        78,
-        1258,
-        "Dados de amostra. Trocar pela base municipal oficial antes de publicar achados.",
-        rodape,
-        TEXTO_FRACO,
-    )
-    _texto(
-        desenho,
-        78,
-        1296,
-        "github.com/luandarod/atlas-vacinacao-sarampo-brasil",
-        link,
+        MARGEM,
+        184,
+        "95% não é só uma meta.",
+        titulo,
         TINTA,
+        820,
+        4,
+    )
+    _bloco_texto(
+        desenho,
+        MARGEM,
+        y_titulo + 30,
+        "É o limite que transforma uma cobertura registrada em uma pergunta de revisão.",
+        subtitulo,
+        TEXTO_APOIO,
+        760,
+        10,
     )
 
-    imagem = imagem.resize((LARGURA, ALTURA), Image.Resampling.LANCZOS)
-    caminho_saida.parent.mkdir(parents=True, exist_ok=True)
-    imagem.save(caminho_saida, quality=96)
+    desenho.line([(_px(MARGEM), _px(570)), (_px(LARGURA - MARGEM), _px(570))], fill=TINTA, width=_px(2))
+    _regua_de_cobertura(
+        desenho,
+        cobertura=float(maior["cobertura_pct"]),
+        meta=float(maior["meta_cobertura_pct"]),
+        lacuna=float(maior["lacuna_meta_pct"]),
+        municipio=str(maior["municipio"]),
+        uf=str(maior["uf"]),
+    )
+
+    desenho.line([(_px(MARGEM), _px(1143)), (_px(LARGURA - MARGEM), _px(1143))], fill=LINHA, width=_px(1))
+    _texto(desenho, (MARGEM, 1181), "DADOS DE AMOSTRA  /  NÃO INFERE RISCO  /  FONTES NO REPOSITÓRIO", etiqueta, PRIMARIA)
+    _texto(desenho, (MARGEM, 1244), "github.com/luandarod/atlas-vacinacao-sarampo-brasil", nota, TEXTO_APOIO)
+
+    imagem.resize((LARGURA, ALTURA), Image.Resampling.LANCZOS).save(caminho_saida, quality=96)
+    _manifesto(caminho_saida, maior)
     return caminho_saida
 
 

@@ -46,45 +46,41 @@ def _salvar(figura: plt.Figure, caminho_saida: Path) -> None:
     )
 
 
-def _cor_por_faixa(pontuacao: float) -> str:
-    if pontuacao >= 20:
-        return CORAL
-    if pontuacao >= 10:
-        return OURO
-    return VERDE
+def _cor_por_lacuna(lacuna_meta_pct: float) -> str:
+    return CORAL if lacuna_meta_pct > 0 else VERDE
 
 
 def plotar_ranking_prioridade(base: pd.DataFrame, caminho_saida: Path) -> plt.Figure:
     aplicar_tema()
 
-    ranking = base.head(10).sort_values("pontuacao_vulnerabilidade", ascending=True)
+    ranking = base.head(10).sort_values("lacuna_meta_pct", ascending=True)
     rotulos = ranking["municipio"] + "  " + ranking["uf"]
-    cores = [_cor_por_faixa(valor) for valor in ranking["pontuacao_vulnerabilidade"]]
+    cores = [_cor_por_lacuna(valor) for valor in ranking["lacuna_meta_pct"]]
 
     figura, eixo = plt.subplots(figsize=(10.8, 6.2))
     barras = eixo.barh(
         rotulos,
-        ranking["pontuacao_vulnerabilidade"],
+        ranking["lacuna_meta_pct"],
         color=cores,
         height=0.7,
     )
 
-    eixo.set_title("Prioridade de revisão vacinal para sarampo", loc="left", pad=24)
+    eixo.set_title("Lacuna até a meta de cobertura", loc="left", pad=24)
     eixo.text(
         0,
         1.02,
-        "Pontuação inicial: lacuna até 95% + abandono + queda recente",
+        "Ordenação: lacuna até 95%, continuidade documentada e queda a confirmar",
         transform=eixo.transAxes,
         color=TEXTO_APOIO,
         fontsize=10,
     )
-    eixo.set_xlabel("Pontuação de vulnerabilidade")
+    eixo.set_xlabel("Pontos percentuais abaixo da meta")
     eixo.set_ylabel("")
-    eixo.set_xlim(0, max(30, ranking["pontuacao_vulnerabilidade"].max() + 3))
+    eixo.set_xlim(0, max(15, ranking["lacuna_meta_pct"].max() + 2))
     eixo.grid(axis="x")
     eixo.grid(axis="y", visible=False)
 
-    for barra, valor in zip(barras, ranking["pontuacao_vulnerabilidade"]):
+    for barra, valor in zip(barras, ranking["lacuna_meta_pct"]):
         eixo.text(
             valor + 0.45,
             barra.get_y() + barra.get_height() / 2,
@@ -99,7 +95,7 @@ def plotar_ranking_prioridade(base: pd.DataFrame, caminho_saida: Path) -> plt.Fi
     eixo.text(
         0,
         -0.16,
-        "Dados de amostra para validar o fluxo. Trocar por cobertura municipal oficial antes de publicar achados.",
+        "Dados de amostra. A figura descreve lacuna de cobertura, não risco de surto.",
         transform=eixo.transAxes,
         color=TEXTO_APOIO,
         fontsize=9,
@@ -127,8 +123,8 @@ def plotar_cobertura_abandono(base: pd.DataFrame, caminho_saida: Path) -> plt.Fi
         fontsize=9,
     )
 
-    tamanhos = 90 + base["pontuacao_vulnerabilidade"] * 11
-    cores = [_cor_por_faixa(valor) for valor in base["pontuacao_vulnerabilidade"]]
+    tamanhos = 90 + base["lacuna_meta_pct"] * 18
+    cores = [_cor_por_lacuna(valor) for valor in base["lacuna_meta_pct"]]
     eixo.scatter(
         base["cobertura_pct"],
         base["abandono_pct"],
@@ -152,7 +148,7 @@ def plotar_cobertura_abandono(base: pd.DataFrame, caminho_saida: Path) -> plt.Fi
     eixo.text(
         0,
         1.02,
-        "O tamanho da bolha acompanha a mesma pontuação do ranking",
+        "O tamanho da bolha acompanha a lacuna até a meta de 95%",
         transform=eixo.transAxes,
         color=TEXTO_APOIO,
         fontsize=10,
@@ -166,7 +162,7 @@ def plotar_cobertura_abandono(base: pd.DataFrame, caminho_saida: Path) -> plt.Fi
     eixo.text(
         0.01,
         -0.16,
-        "A área em vermelho marca cobertura abaixo da meta. Isto é priorização de revisão, não previsão de surto.",
+        "A área em vermelho marca cobertura abaixo da meta. Isto não estima risco de surto.",
         transform=eixo.transAxes,
         color=TEXTO_APOIO,
         fontsize=9,

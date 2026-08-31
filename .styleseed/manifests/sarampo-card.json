@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "artifactId": "sarampo-card",
+  "engineVersion": "4.1.0",
+  "engineRevision": "sha256:f563a15b158ecef506f213c45ef54a71b34b4b1410c92529673b97ab34840772",
+  "distributionIntegrity": "verified",
+  "selection": {
+    "agent": "codex",
+    "grammar": "editorial-reading",
+    "grammarSource": "built-in:editorial-reading",
+    "referenceContract": null,
+    "fallback": "editorial-reading",
+    "adapter": "single-frame",
+    "domain": "health",
+    "page": "detail",
+    "recipe": "editorial-authority",
+    "recipeSelection": "editorial-authority",
+    "palette": "editorial-ink",
+    "paletteSelection": "editorial-ink",
+    "paletteGeneration": {
+      "keyColor": "#123D47",
+      "mode": "light",
+      "character": "deep",
+      "harmony": "contrast",
+      "temperature": "warm"
+    },
+    "profile": "editorial"
+  },
+  "inputs": [
+    {
+      "id": "project",
+      "path": ".styleseed/project.json",
+      "sha256": "sha256:09bdf6140a30c2a7b100c53d55051f924b76905e7b09d888968d0f6cf22f464b",
+      "bytes": 748
+    },
+    {
+      "id": "artifact",
+      "path": ".styleseed/artifacts/sarampo-card.json",
+      "sha256": "sha256:fc577604eb39e7e85c476c69c4e2f39b7f98963a99b2406d6fa361a74acb6ccc",
+      "bytes": 1228
+    }
+  ],
+  "sources": [
+    {
+      "id": "agent-execution",
+      "path": "catalog:agents",
+      "sha256": "sha256:dfe4b0a2de36209ca50a04b39e35c248ac13fb8b059428fdb68a484cffc190cb",
+      "bytes": 329
+    },
+    {
+      "id": "core",
+      "path": "catalog:core",
+      "sha256": "sha256:6002465c13e879fb190387117049eb4484a3ce908c9f8af1648882c870194266",
+      "bytes": 5394
+    },
+    {
+      "id": "grammar",
+      "path": "built-in:editorial-reading",
+      "sha256": "sha256:ffc4cb18738d1a36b9ce564fc1fa18987e22a5bbb5787683841e25c401718fca",
+      "bytes": 970
+    },
+    {
+      "id": "adapter",
+      "path": "catalog:adapters/single-frame",
+      "sha256": "sha256:2b44108822e170b456471b41790144d7d2b726cf4cd355f02383d1ecfb0e3405",
+      "bytes": 646
+    },
+    {
+      "id": "domain",
+      "path": "catalog:domains/health",
+      "sha256": "sha256:303b4f18db919f36ebbe26bc5147ab9f9bfa4cdefa22a5dd3605cb9967ccc5fc",
+      "bytes": 990
+    },
+    {
+      "id": "page",
+      "path": "catalog:pages/detail",
+      "sha256": "sha256:0b4321abc5e338d444ee8ac569f6d03059e33eae2a70bfc5502876cf48b15fc7",
+      "bytes": 679
+    },
+    {
+      "id": "recipe",
+      "path": "catalog:recipes/editorial-authority",
+      "sha256": "sha256:97634faa4de0c7d681d5708fd420276618eef2e96f420d0e2770d9649cc06e27",
+      "bytes": 1249
+    },
+    {
+      "id": "palette",
+      "path": "catalog:palettes/editorial-ink",
+      "sha256": "sha256:bcdb2b2b196f76d40a907238ee39e06812f441b9505876473f116bc72ad4b93c",
+      "bytes": 2163
+    },
+    {
+      "id": "profile",
+      "path": "catalog:profiles/editorial",
+      "sha256": "sha256:8bef636824524b82d7690f302eca6b31ea0f9650a7aa4bc05d0d01312634e4e8",
+      "bytes": 321
+    },
+    {
+      "id": "craft",
+      "path": "catalog:craft",
+      "sha256": "sha256:9f8b9c38d3ec1dc6d476a149b7c3502b27c51cbb55bce397a696b44335a22d21",
+      "bytes": 3564
+    }
+  ],
+  "methodHash": "sha256:7b943f50ce53dbb3956b4f71e36bd2cce02113cf1352829d791c431aefc77a0a",
+  "validationHash": "sha256:d0ab5c9e52533c4625308563948941e3c652cbcbf4831fd3f87b11d48cfaa315",
+  "validationSlices": {
+    "target": "sha256:fd89b3b7c61fa08e9a1055ecd5c5678651b23752e9a5d07d80a2fb7f5ac1ae14",
+    "implementation": "sha256:fb13131bb14d1b6b24b84b5327bb7e62baf85bf3f76ba1b45987cec270b554a4",
+    "scoreFloor": "sha256:48449a14a4ff7d79bb7a1b6f3d488eba397c36ef25634c111b49baf362511afc",
+    "requiredRenders": "sha256:cc5f642f7531efdad07f1d45a582c8d8f082b7dcc10c9f3fcf68431a30dbf317",
+    "temporal": "sha256:c5ec5a78d8447626a8d2c39addbf2843320eb8e491b9e7c1e92927a135b06bba",
+    "humanAcceptance": "sha256:fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+  },
+  "bundle": {
+    "kind": "bundle",
+    "path": ".styleseed/bundles/sarampo-card.md",
+    "sha256": "sha256:6e36740935bde04f7d0f677a20e351bd0dbf264bab6408f97d6a8c6fadbbe0ca",
+    "bytes": 17227
+  },
+  "outputs": [
+    {
+      "kind": "bundle",
+      "path": ".styleseed/bundles/sarampo-card.md",
+      "sha256": "sha256:6e36740935bde04f7d0f677a20e351bd0dbf264bab6408f97d6a8c6fadbbe0ca",
+      "bytes": 17227
+    },
+    {
+      "kind": "palette-json",
+      "path": ".styleseed/palettes/sarampo-card.json",
+      "sha256": "sha256:415bc9909cffce1ef44fbe49431901beedf8a4adad1966c779d6cdbaff1f6262",
+      "bytes": 5913
+    },
+    {
+      "kind": "palette-css",
+      "path": ".styleseed/palettes/sarampo-card.css",
+      "sha256": "sha256:5f141769ef5a1bf12db7f821b2509ade0fa9c3195cacde6e2dc1c3d05f6ff991",
+      "bytes": 1157
+    }
+  ]
+}

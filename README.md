@@ -4,9 +4,9 @@
 
 Comecei este projeto por uma pergunta bem concreta:
 
-> O Brasil segue livre da circulação endêmica do sarampo, mas quais municípios podem estar mais vulneráveis por causa de cobertura vacinal abaixo da meta?
+> O Brasil segue livre da circulação endêmica do sarampo, mas quais municípios têm cobertura registrada abaixo da meta e merecem revisão primeiro?
 
-Isto não é uma previsão de surto. É uma análise de lacuna de cobertura: organizar dados municipais de vacinação, apontar lugares que merecem revisão e deixar as premissas visíveis, sem esconder tudo atrás de um número bonito demais.
+Isto não é uma previsão de surto nem um escore de risco. É uma triagem de lacuna de cobertura: organizar dados municipais de vacinação, apontar lugares que merecem revisão e deixar as premissas visíveis, sem esconder tudo atrás de um número bonito demais.
 
 ## Por que agora
 
@@ -23,14 +23,16 @@ Fontes principais:
 
 ## Pergunta
 
-Quais municípios eu revisaria primeiro ao procurar vulnerabilidade de cobertura vacinal contra sarampo?
+Quais municípios eu revisaria primeiro ao procurar cobertura vacinal contra sarampo abaixo da meta do PNI?
 
-A primeira versão usa uma pontuação simples por município:
+A primeira versão separa, sem somar pesos:
 
-- distância em relação à meta de 95% de cobertura;
-- sinal de abandono ou esquema incompleto, quando disponível;
-- queda recente em relação ao período anterior;
+- distância em relação à meta de 95% de cobertura do PNI;
+- continuidade do esquema, quando o campo de abandono estiver documentado e for comparável;
+- queda recente, como sinal a confirmar;
 - arquivos de doses aplicadas do PNI em 2026 como contexto de campanha.
+
+A fila é lexicográfica: maior lacuna até a meta, depois continuidade do esquema e queda recente. Ela não estima risco de surto. A base metodológica e o plano para uma versão empírica estão em `docs/metodologia.md` e `docs/referencias_metodologicas.md`.
 
 ## Estrutura do repositório
 
@@ -44,6 +46,8 @@ atlas-vacinacao-sarampo-brasil/
 |-- docs/
 |   |-- fontes_dados.md
 |   |-- metodologia.md
+|   |-- referencias_metodologicas.md
+|   |-- roadmap_calibracao_risco.md
 |   |-- post_pronto.md
 |   `-- rascunho_post.md
 |-- notebooks/
@@ -85,13 +89,13 @@ Primeiro recorte que faz sentido:
 
 O notebook exporta:
 
-- `outputs/pontuacao_vulnerabilidade_municipal.csv`
+- `outputs/triagem_cobertura_municipal.csv`
 - `outputs/figuras/01_ranking_prioridade_revisao.png`
 - `outputs/figuras/02_cobertura_vs_abandono.png`
 - `outputs/figuras/03_card_post.png`
 
 ## Interpretação
 
-Este é um projeto de triagem de vulnerabilidade de cobertura, não uma previsão de casos e nem um alerta municipal de surto.
+Este é um projeto de triagem de cobertura, não uma previsão de casos e nem um alerta municipal de surto.
 
-Cobertura baixa pode apontar lugares onde o dado, a campanha ou a busca ativa merecem mais atenção. Ainda assim, a pontuação não cobre tudo que uma avaliação epidemiológica precisaria considerar: rotas de importação, investigações locais, redes de contato, mobilidade, sensibilidade da vigilância e registros de caso ficam fora deste primeiro notebook.
+Cobertura abaixo da meta aponta lugares onde dado, campanha ou busca ativa merecem atenção. Uma avaliação de risco epidemiológico precisaria ainda de vigilância, casos em áreas vizinhas, rotas de importação, mobilidade, grupos vulneráveis e validação contra um desfecho observado. Esses requisitos estão documentados em `docs/roadmap_calibracao_risco.md`.

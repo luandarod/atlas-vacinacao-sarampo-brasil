@@ -1,0 +1,11 @@
+uf,municipio,ano,vacina,dose_ou_esquema,cobertura_pct,abandono_pct,meta_cobertura_pct,cobertura_caiu_periodo_anterior,lacuna_meta_pct,cobertura_abaixo_meta,continuidade_esquema_pct,continuidade_documentada,queda_cobertura_a_confirmar,conclusao_cobertura,motivos_revisao,ordem_revisao
+BA,Salvador,2026,Tríplice viral,Segunda dose,82.9,14.1,95,True,12.1,True,14.1,True,True,Abaixo da meta de cobertura,lacuna de 12.1 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,1
+SP,Guarulhos,2026,Tríplice viral,Segunda dose,84.7,12.4,95,True,10.3,True,12.4,True,True,Abaixo da meta de cobertura,lacuna de 10.3 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,2
+GO,Goiânia,2026,Tríplice viral,Segunda dose,85.5,11.8,95,True,9.5,True,11.8,True,True,Abaixo da meta de cobertura,lacuna de 9.5 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,3
+RJ,Rio de Janeiro,2026,Tríplice viral,Segunda dose,86.1,10.5,95,True,8.9,True,10.5,True,True,Abaixo da meta de cobertura,lacuna de 8.9 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,4
+RS,Porto Alegre,2026,Tríplice viral,Segunda dose,87.8,9.9,95,True,7.2,True,9.9,True,True,Abaixo da meta de cobertura,lacuna de 7.2 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,5
+SP,São Paulo,2026,Tríplice viral,Segunda dose,88.4,9.2,95,True,6.6,True,9.2,True,True,Abaixo da meta de cobertura,lacuna de 6.6 p.p. ate a meta; continuidade do esquema a revisar; queda recente a confirmar,6
+PE,Recife,2026,Tríplice viral,Segunda dose,89.6,8.4,95,False,5.4,True,8.4,True,False,Abaixo da meta de cobertura,lacuna de 5.4 p.p. ate a meta; continuidade do esquema a revisar,7
+MG,Belo Horizonte,2026,Tríplice viral,Segunda dose,90.8,6.2,95,False,4.2,True,6.2,True,False,Abaixo da meta de cobertura,lacuna de 4.2 p.p. ate a meta; continuidade do esquema a revisar,8
+SP,São Bernardo do Campo,2026,Tríplice viral,Segunda dose,91.2,7.8,95,False,3.8,True,7.8,True,False,Abaixo da meta de cobertura,lacuna de 3.8 p.p. ate a meta; continuidade do esquema a revisar,9
+PR,Curitiba,2026,Tríplice viral,Segunda dose,93.1,4.9,95,False,1.9,True,4.9,True,False,Abaixo da meta de cobertura,lacuna de 1.9 p.p. ate a meta; continuidade do esquema a revisar,10

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "artifacts": [
+    {
+      "id": "sarampo-card",
+      "config": "sarampo-card.json"
+    }
+  ]
+}

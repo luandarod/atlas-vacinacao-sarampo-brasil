@@ -1,43 +1,60 @@
 # Metodologia
 
-## Escopo
+## O que este projeto mede hoje
 
-Este projeto ordena municípios para revisão com base em sinais de cobertura vacinal contra sarampo. Não estou tentando prever surtos, e a pontuação não deve ser lida como alerta clínico, epidemiológico ou operacional.
+Esta versao e uma triagem de cobertura vacinal. Ela identifica municipios cuja cobertura registrada para a dose ou esquema analisado esta abaixo da meta de 95% do PNI e organiza a revisao do dado.
+
+Ela nao estima probabilidade de surto, nao classifica risco epidemiologico e nao substitui a vigilancia local.
+
+## Base normativa e bibliografica
+
+- O PNI estabelece meta de 95% de cobertura para a triplice viral, com homogeneidade municipal. A Nota Tecnica Conjunta n. 124/2025 tambem destaca a necessidade de atingir a meta na segunda dose.
+- A ferramenta de avaliacao programatica de risco de sarampo da OMS usa quatro dimensoes: imunidade populacional, desempenho do programa, qualidade da vigilancia e ameaca de exposicao. Cobertura de MCV1/MCV2 e abandono entre doses sao apenas parte do conjunto.
+- A classificacao de risco da OMS usa uma pontuacao definida por consenso tecnico. Este projeto nao reproduz esse escore porque ainda nao contem todas as dimensoes e porque seria inadequado recalibrar pesos sem desfecho epidemiologico.
+
+As referencias e os links oficiais estao em `docs/referencias_metodologicas.md`.
 
 ## Unidade de analise
-
-A unidade pretendida é:
 
 ```text
 municipio x ano x vacina x dose_ou_esquema
 ```
 
-Para a primeira versão com dados reais, eu começaria pelo período municipal completo mais recente de cobertura da tríplice viral. Se primeira e segunda dose estiverem disponíveis, eu manteria as duas separadas.
+A analise real deve manter MCV1 e MCV2 separadas. O percentual de abandono so deve entrar quando tiver definicao, numerador e denominador comparaveis entre as duas doses.
 
-## Pontuação
+## Regra de triagem
 
-A pontuação inicial é simples de propósito:
+Para cada linha:
 
 ```text
-lacuna_cobertura = max(0, meta_cobertura_pct - cobertura_pct)
-componente_cobertura = 60 * lacuna_cobertura / meta_cobertura_pct
-componente_abandono = 25 * max(0, abandono_pct) / 100
-componente_queda = 15 se cobertura_caiu_periodo_anterior for verdadeiro
-
-pontuacao_vulnerabilidade = componente_cobertura + componente_abandono + componente_queda
+lacuna_meta_pct = max(0, meta_cobertura_pct - cobertura_pct)
 ```
 
-Os pesos não são constantes epidemiológicas. São uma regra inicial de priorização: fácil de revisar, fácil de trocar e difícil de confundir com uma caixa-preta.
+O resultado principal e binario e observavel:
 
-## Checagens antes de publicar com dados reais
+```text
+cobertura_abaixo_meta = cobertura_pct < 95
+```
 
-- Confirmar se os percentuais de cobertura estão no nível municipal.
-- Confirmar se a cobertura se refere ao municipio de residencia ou de ocorrencia.
-- Manter primeira e segunda dose separadas quando as duas existirem.
-- Verificar se o período mais recente está completo, parcial ou ligado apenas à campanha.
-- Revisar municipios com valores impossiveis, como cobertura acima de 150% ou abandono negativo.
-- Registrar a data oficial de extração dos dados.
+Sao exibidos separadamente, sem soma de pesos:
 
-## Limites
+- lacuna em pontos percentuais ate a meta;
+- continuidade do esquema, quando o campo tiver dicionario e comparabilidade documentados;
+- queda recente, como sinal a confirmar.
 
-Lacuna de cobertura não é a mesma coisa que risco de surto. Uma avaliação completa precisaria de exposição à importação do vírus, investigações de caso, estimativa de população suscetível, mobilidade local, calendário de campanha e sensibilidade da vigilância.
+A fila e ordenada de forma lexicografica: maior lacuna ate a meta, depois maior sinal documentado de continuidade incompleta e, por ultimo, queda recente. Esta ordem organiza revisao. Ela nao e um escore de risco.
+
+## Checagens antes de usar dados reais
+
+- Confirmar que a cobertura esta no nivel municipal e informar se e por residencia ou ocorrencia.
+- Separar D1 e D2 da triplice viral.
+- Registrar data, versao, denominador e fonte da extracao.
+- Verificar cobertura acima de 150%, percentual negativo e periodos incompletos antes de interpretar.
+- Calcular abandono somente a partir de doses e coortes comparaveis.
+- Tratar quedas recentes como hipotese de revisao, nao como evidencia de perda de protecao sem avaliar atraso de registro e denominador.
+
+## O que falta para uma conclusao de risco
+
+Uma analise de risco de sarampo precisaria, no minimo, das dimensoes de vigilancia e ameaca de exposicao que estao fora desta versao: investigacao e notificacao de casos, qualidade da vigilancia, casos em areas vizinhas, mobilidade, densidade e grupos vulneraveis.
+
+O plano para uma versao empirica, com desfecho, validacao temporal e calibracao, esta em `docs/roadmap_calibracao_risco.md`.

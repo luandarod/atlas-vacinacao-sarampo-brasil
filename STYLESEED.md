@@ -1,0 +1,28 @@
+# StyleSeed - Design Lock
+
+- App domain: health
+- Surface: social single-frame
+- Surface adapter: single-frame
+- Page type: detail
+- Output grammar: editorial-reading
+- Grammar path: built-in:engine/RULESETS.md
+- Grammar fallback: editorial-reading
+- Reference confidence: n/a
+- Brand recipe: editorial-authority
+- Palette recipe: editorial-ink
+- Key color: #123D47
+- Palette character: deep
+- Palette mode: light
+- Palette harmony: contrast
+- Surface temperature: warm
+- Aesthetic profile: editorial
+- Skin: custom
+- Primary action: #123D47
+- Font: Segoe UI and Cascadia Mono
+- Radius: sharp
+- Elevation: flat tonal grouping; no decorative shadow
+- Density: spacious
+- Motion: snap restrained
+- Imagery/data role: one measured finding, no decorative chart
+- Signature move: threshold ruler that shows the coverage gap in one read
+- Locked: 2026-08-31

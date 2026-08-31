@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "projectId": "atlas-vacinacao-sarampo-brasil",
+  "defaults": {
+    "agent": "codex",
+    "domain": "health",
+    "adapter": "single-frame",
+    "recipe": "editorial-authority",
+    "palette": "editorial-ink",
+    "profile": "editorial",
+    "fallback": "editorial-reading"
+  },
+  "brand": {
+    "keyColor": "#123D47",
+    "paletteCharacter": "deep",
+    "paletteMode": "light",
+    "paletteHarmony": "contrast",
+    "surfaceTemperature": "warm",
+    "fontFamilies": [
+      "Segoe UI and Cascadia Mono"
+    ],
+    "radius": "sharp",
+    "elevation": "restrained-shadow",
+    "density": "spacious",
+    "motion": {
+      "seed": "snap",
+      "intensity": "restrained"
+    },
+    "imageryRole": "product-proof-first"
+  }
+}

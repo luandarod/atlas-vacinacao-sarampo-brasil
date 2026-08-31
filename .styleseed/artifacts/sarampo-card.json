@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "id": "sarampo-card",
+  "target": {
+    "kind": "route",
+    "locator": "/"
+  },
+  "selection": {
+    "grammar": "editorial-reading",
+    "adapter": "single-frame",
+    "domain": "health",
+    "page": "detail",
+    "recipe": "editorial-authority",
+    "palette": "editorial-ink",
+    "profile": "editorial",
+    "fallback": "editorial-reading"
+  },
+  "decisions": {
+    "primaryDecision": "Entender a distância entre a cobertura registrada e a meta de 95% sem confundir lacuna com risco.",
+    "primaryAction": "Ler uma régua de cobertura que mostra a lacuna em pontos percentuais.",
+    "signatureMove": "Uma única régua de limiar transforma o número em evidência editorial legível."
+  },
+  "implementation": {
+    "sourceRoots": [
+      "src/cartao_social.py",
+      "src/social_tokens.py"
+    ],
+    "tokenFiles": [
+      "src/social_tokens.py"
+    ]
+  },
+  "validation": {
+    "scoreFloor": 80,
+    "requiredRenders": [
+      {
+        "id": "desktop-loaded",
+        "state": "loaded",
+        "viewport": {
+          "width": 1080,
+          "height": 1350
+        }
+      }
+    ],
+    "temporal": {
+      "required": false,
+      "scenarios": []
+    },
+    "humanAcceptance": false
+  }
+}
