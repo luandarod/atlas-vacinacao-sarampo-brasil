@@ -51,11 +51,32 @@ A primeira dose caiu e se recuperou em parte. A segunda, que é a que fecha a su
 
 Painel público: <https://luandarodrigues-portfolio.vercel.app/dashboards/atlas-vacinacao-sarampo-brasil/>
 
-## Por que a série termina em 2022
+## A série atravessa a troca de sistema
 
-É o último ano da base de cobertura do TabNet. De 2023 em diante a cobertura passou a ser calculada por indivíduo, nos painéis baseados na RNDS, com outra metodologia. Emendar as duas séries criaria uma tendência artificial, então o atlas fica com a série comparável e diz isso em voz alta.
+Até 2022 a cobertura vinha do SI-PNI antigo, agregada, publicada no TabNet. De 2023 em diante o registro passou a ser individual, na RNDS, e a base antiga parou. Emendar as duas séries oficiais criaria uma tendência falsa, porque o cálculo mudou junto com o sistema.
 
-Isso muda a pergunta para melhor. Para um alerta de sarampo hoje, o que importa não é a cobertura de um ano, é onde a falha de imunização se acumulou: uma criança não vacinada em 2019 continua suscetível agora.
+A saída foi recalcular os dois lados com a mesma conta: primeiras doses de tríplice viral aplicadas em crianças de 1 ano, sobre nascidos vivos do ano anterior. Antes de 2023 o numerador vem do TabNet; de 2023 em diante, dos arquivos de doses aplicadas do PNI novo, 5,571 municípios com registro individual. O denominador é o mesmo SINASC dos dois lados.
+
+Mediana municipal, método único:
+
+| Ano | Cobertura | Origem |
+|---|---|---|
+| 2015 | 96.76% | SI-PNI antigo |
+| 2016 | 98.26% | SI-PNI antigo |
+| 2017 | 101.71% | SI-PNI antigo |
+| 2018 | 96.47% | SI-PNI antigo |
+| 2019 | 97.7% | SI-PNI antigo |
+| 2020 | 94.26% | SI-PNI antigo |
+| 2021 | 88.68% | SI-PNI antigo |
+| 2022 | 93.33% | SI-PNI antigo |
+| 2023 | 98.44% | PNI novo (RNDS) |
+| 2024 | 93.2% | PNI novo (RNDS) |
+| 2025 | 91.36% | PNI novo (RNDS) |
+| 2026 | 91.4% | PNI novo (RNDS), parcial |
+
+O ano corrente nunca conta como fechado: a RNDS recebe registro com atraso, e o arquivo do mês em curso existe mesmo incompleto.
+
+Os arquivos mensais do PNI novo somam 107 GB comprimidos entre 2023 e 2026, cerca de 12 milhões de linhas por mês. Guardar isso não faria sentido e reprocessar todo mês, menos ainda. Cada mês é lido em fluxo e vira um agregado de algumas centenas de kilobytes em `data/pni_mensal/`, com município, dose e idade. O histórico roda uma vez, em 48 jobs paralelos; a rodada mensal reprocessa só os dois últimos meses.
 
 ## Duas correções que mudam a leitura
 
