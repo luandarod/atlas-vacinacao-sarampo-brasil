@@ -30,8 +30,10 @@ HOST = "tabnet.datasus.gov.br"
 # Tentamos os dois esquemas antes de desistir.
 ESQUEMAS = ("https", "http")
 UA = "atlas-vacinacao-sarampo-brasil/2.0 (+https://github.com/luandarod/atlas-vacinacao-sarampo-brasil)"
-TIMEOUT = 300
-TENTATIVAS = 3
+# Separar os dois tempos importa: descobrir que o host está bloqueado tem que
+# ser rápido, e uma consulta pesada do SINASC pode levar muitos minutos.
+TIMEOUT_SONDA = 30
+TIMEOUT_CONSULTA = 600
 
 MOTORES = {
     "dhdat": {"formulario": "dhdat.exe", "consulta": "webtabx.exe", "periodo": "PAno"},
@@ -98,22 +100,29 @@ class ErroDoTabnet(RuntimeError):
     pass
 
 
-def _buscar(caminho: str, corpo: bytes | None = None) -> bytes:
-    erros: list[str] = []
-    for tentativa in range(TENTATIVAS):
-        for esquema in ESQUEMAS:
-            url = f"{esquema}://{HOST}/cgi/{caminho}"
-            req = urllib.request.Request(url, data=corpo, headers={"User-Agent": UA})
-            if corpo is not None:
-                req.add_header("Content-Type", "application/x-www-form-urlencoded")
-            try:
-                with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-                    return r.read()
-            except Exception as e:  # noqa: BLE001 - queremos o motivo de cada esquema
-                erros.append(f"{esquema} (tentativa {tentativa + 1}): {e}")
-        time.sleep(5 * (tentativa + 1))
+def _abrir(url: str, corpo: bytes | None, timeout: int) -> bytes:
+    req = urllib.request.Request(url, data=corpo, headers={"User-Agent": UA})
+    if corpo is not None:
+        req.add_header("Content-Type", "application/x-www-form-urlencoded")
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def descobrir_esquema() -> str:
+    """Decide uma vez por execução qual esquema o TabNet aceita daqui.
+
+    Sem isso, cada consulta que falha tenta os dois esquemas com o timeout
+    longo e a execução inteira fica presa em reconexão.
+    """
+    erros = []
+    for esquema in ESQUEMAS:
+        try:
+            _abrir(f"{esquema}://{HOST}/cgi/dhdat.exe?bd_pni/cpnibr.def", None, TIMEOUT_SONDA)
+            return esquema
+        except Exception as e:  # noqa: BLE001 - queremos o motivo de cada esquema
+            erros.append(f"{esquema}: {e}")
     raise ErroDoTabnet(
-        "não consegui falar com o TabNet: " + "; ".join(erros[-4:]) +
+        "não consegui falar com o TabNet: " + "; ".join(erros) +
         ". O DATASUS costuma bloquear faixas de datacenter fora do Brasil."
     )
 
@@ -121,17 +130,28 @@ def _buscar(caminho: str, corpo: bytes | None = None) -> bytes:
 class Consulta:
     """Um arquivo DEF do TabNet, pronto para ser consultado."""
 
-    def __init__(self, motor: str, definicao: str) -> None:
+    def __init__(self, motor: str, definicao: str, esquema: str) -> None:
         if motor not in MOTORES:
             raise ValueError(f"motor desconhecido: {motor}")
         self.motor = MOTORES[motor]
         self.definicao = definicao
+        self.esquema = esquema
         self.form = LeitorDeFormulario()
-        bruto = _buscar(f"{self.motor['formulario']}?{definicao}")
+        bruto = self._buscar(f"{self.motor['formulario']}?{definicao}", timeout=TIMEOUT_SONDA)
         self.form.feed(bruto.decode("iso-8859-1", "replace"))
         self.form.close()
         if "Linha" not in self.form.selects:
             raise ErroDoTabnet(f"não consegui ler o formulário de {definicao}")
+
+    def _buscar(self, caminho: str, corpo: bytes | None = None,
+                timeout: int = TIMEOUT_CONSULTA) -> bytes:
+        url = f"{self.esquema}://{HOST}/cgi/{caminho}"
+        try:
+            return _abrir(url, corpo, timeout)
+        except urllib.error.HTTPError as e:
+            raise ErroDoTabnet(f"{caminho} respondeu HTTP {e.code}") from e
+        except Exception as e:  # noqa: BLE001
+            raise ErroDoTabnet(f"{caminho} falhou: {e}") from e
 
     def _opcao(self, campo: str, alvo: str) -> str:
         if campo not in self.form.selects:
@@ -191,13 +211,15 @@ class Consulta:
         campos += [("formato", "table"), ("mostre", "Mostra")]
 
         corpo = urllib.parse.urlencode(campos, encoding="latin-1", errors="replace").encode()
-        html = _buscar(f"{self.motor['consulta']}?{self.definicao}", corpo).decode("iso-8859-1", "replace")
+        inicio = time.monotonic()
+        html = self._buscar(f"{self.motor['consulta']}?{self.definicao}", corpo).decode("iso-8859-1", "replace")
+        print(f"    consulta respondeu em {time.monotonic() - inicio:.0f}s", flush=True)
         m = re.search(r'HREF=["\']?(csv/[A-Za-z0-9_.-]+\.csv)', html, re.I)
         if not m:
             texto = re.sub(r"<[^>]+>", " ", html)
             texto = re.sub(r"\s+", " ", texto).strip()[:300]
             raise ErroDoTabnet(f"o TabNet respondeu sem CSV. Disse: {texto}")
-        return _buscar(m.group(1)).decode("iso-8859-1")
+        return self._buscar(m.group(1)).decode("iso-8859-1")
 
 
 def linhas_de(csv_cru: str) -> int:

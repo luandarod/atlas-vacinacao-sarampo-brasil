@@ -19,7 +19,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from tabnet import Consulta, ErroDoTabnet, linhas_de
+from tabnet import Consulta, ErroDoTabnet, descobrir_esquema, linhas_de
 
 PNI_COBERTURA = ("dhdat", "bd_pni/cpnibr.def")
 PNI_DOSES = ("dhdat", "bd_pni/dpnibr.def")
@@ -35,7 +35,7 @@ def salvar(destino: Path, nome: str, csv_cru: str, minimo: int) -> int:
     if n < minimo:
         raise ErroDoTabnet(f"{nome} voltou com {n} linhas; esperado ao menos {minimo}")
     (destino / f"{nome}.csv").write_text(csv_cru, encoding="utf-8")
-    print(f"  {nome}: {n} linhas")
+    print(f"  {nome}: {n} linhas", flush=True)
     return n
 
 
@@ -49,8 +49,11 @@ def main() -> int:
     destino.mkdir(parents=True, exist_ok=True)
     ano0 = args.ano_inicial
 
-    print("cobertura oficial, por município e por região de saúde")
-    cobertura = Consulta(*PNI_COBERTURA)
+    esquema = descobrir_esquema()
+    print(f"falando com o TabNet por {esquema}", flush=True)
+
+    print("cobertura oficial, por município e por região de saúde", flush=True)
+    cobertura = Consulta(*PNI_COBERTURA, esquema)
     anos = cobertura.anos_disponiveis()
     print(f"  TabNet oferece {anos[-1]} a {anos[0]}")
     for dose in ("D1", "D2"):
@@ -61,8 +64,8 @@ def main() -> int:
                cobertura.rodar("Região de Saúde (CIR)", "Ano", f"Tríplice Viral {dose}", ano0),
                MINIMO_REGIAO)
 
-    print("doses aplicadas de D1 em crianças de 1 ano")
-    doses = Consulta(*PNI_DOSES)
+    print("doses aplicadas de D1 em crianças de 1 ano", flush=True)
+    doses = Consulta(*PNI_DOSES, esquema)
     salvar(destino, "doses_d1_1ano",
            doses.rodar("Município", "Ano", "Doses_aplicadas", ano0,
                        selecoes={"Imunobiológicos": "Tríplice Viral (SCR)",
@@ -72,8 +75,8 @@ def main() -> int:
 
     # Um ano a mais para trás: a criança vacinada aos 12 meses no ano Y nasceu em
     # Y-1, e queremos comparar as duas convenções de denominador.
-    print("nascidos vivos por residência da mãe")
-    nascidos = Consulta(*SINASC)
+    print("nascidos vivos por residência da mãe", flush=True)
+    nascidos = Consulta(*SINASC, esquema)
     salvar(destino, "nascidos_vivos",
            nascidos.rodar("Município", "Ano do nascimento", "Nascim p/resid.mãe", ano0 - 1),
            MINIMO_MUNICIPIO)
