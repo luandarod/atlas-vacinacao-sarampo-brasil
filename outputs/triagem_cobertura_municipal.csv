@@ -1,4 +1,4 @@
-cod_ibge,municipio,uf,d1_2022,d2_2022,lacuna_meta_pp,deficit_acumulado_pp,queda_vs_base_pp,desistencia_d1_d2_pp,abaixo_da_meta,anos_abaixo_da_meta,anos_com_dado,qualidade_do_dado,motivos_revisao,ordem_revisao
+codigo,municipio,uf,d1_2022,d2_2022,lacuna_meta_pp,deficit_acumulado_pp,queda_vs_base_pp,desistencia_d1_d2_pp,abaixo_da_meta,anos_abaixo_da_meta,anos_com_dado,qualidade_do_dado,motivos_revisao,ordem_revisao
 291360,ILHEUS,BA,15.48,11.05,79.52,61.27,-27.24,4.43,True,8,8,sem alerta,lacuna de 79.5 p.p. ate a meta em 2022; segunda dose abaixo da meta; queda de 27.2 p.p. ante 2015-2019,1
 220530,JERUMENHA,PI,73.47,0.0,21.53,58.37,38.31,73.47,True,8,8,D2 2022: zero registrado,lacuna de 21.5 p.p. ate a meta em 2022; segunda dose abaixo da meta; valor implausivel: revisar o registro antes de concluir,2
 221062,SEBASTIAO BARROS,PI,19.3,10.53,75.7,57.92,-12.27,8.77,True,7,8,D2 2016: zero registrado,lacuna de 75.7 p.p. ate a meta em 2022; segunda dose abaixo da meta; queda de 12.3 p.p. ante 2015-2019; valor implausivel: revisar o registro antes de concluir,3

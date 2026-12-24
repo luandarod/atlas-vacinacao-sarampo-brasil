@@ -1,9 +1,10 @@
 {
-  "fonte": "TabNet/DATASUS — Imunizações, Cobertura (SI-PNI/CGPNI/DEIDT/SVS/MS)",
+  "fonte": "TabNet/DATASUS — Imunizações (SI-PNI/CGPNI/DEIDT/SVS/MS) e SINASC",
   "extraido_em": "2026-12-24",
   "periodo": "2015-2022",
   "ano_mais_recente": "2022",
   "municipios": 5570,
+  "regioes_de_saude": 439,
   "serie_d1": {
     "2015": {
       "mediana": 97.93,
@@ -90,8 +91,33 @@
   },
   "com_alerta_de_qualidade": 1548,
   "abaixo_meta_ultimo_ano": 3085,
-  "todos_os_anos_abaixo": 306,
   "nunca_abaixo": 138,
+  "regioes_abaixo_meta": 347,
+  "recalculo": {
+    "serie_recalculada_coorte": {
+      "2015": 96.76,
+      "2016": 98.26,
+      "2017": 101.71,
+      "2018": 96.47,
+      "2019": 97.7,
+      "2020": 94.26,
+      "2021": 88.68,
+      "2022": 93.33
+    },
+    "serie_recalculada_mesmo_ano": {
+      "2015": 93.85,
+      "2016": 100.0,
+      "2017": 97.48,
+      "2018": 93.83,
+      "2019": 99.01,
+      "2020": 94.31,
+      "2021": 87.76,
+      "2022": 95.33
+    },
+    "divergencia_mediana_pp": -0.53,
+    "divergencia_acima_de_10pp": 19312,
+    "pares_comparaveis": 44560
+  },
   "por_uf": [
     {
       "uf": "RR",
