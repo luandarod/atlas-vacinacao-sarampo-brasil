@@ -1,0 +1,75 @@
+name: Backfill do PNI novo
+
+# Os arquivos mensais do PNI somam 107 GB comprimidos de 2023 a 2026. Cada mês é
+# processado num job próprio, em paralelo, e sai de lá como um agregado de
+# algumas centenas de kilobytes. Rodar na mão, uma vez por período novo.
+on:
+  workflow_dispatch:
+    inputs:
+      anos:
+        description: 'Anos a processar, separados por espaço'
+        default: '2023 2024 2025 2026'
+
+jobs:
+  planejar:
+    runs-on: ubuntu-latest
+    outputs:
+      matriz: ${{ steps.montar.outputs.matriz }}
+    steps:
+      - id: montar
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          anos = os.environ['ANOS'].split()
+          pares = [{"ano": a, "mes": m} for a in anos for m in range(1, 13)]
+          print("matriz=" + json.dumps({"include": pares}))
+          PY
+        env:
+          ANOS: ${{ inputs.anos }}
+
+  agregar:
+    needs: planejar
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJson(needs.planejar.outputs.matriz) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Agregar ${{ matrix.ano }}-${{ matrix.mes }}
+        run: python scripts/agregar_pni.py --ano ${{ matrix.ano }} --mes ${{ matrix.mes }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pni-${{ matrix.ano }}-${{ matrix.mes }}
+          path: data/pni_mensal/*.csv.gz
+          retention-days: 1
+
+  juntar:
+    needs: agregar
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pni-*
+          merge-multiple: true
+          path: data/pni_mensal
+      - name: Publicar os agregados
+        run: |
+          ls -la data/pni_mensal | head -20
+          echo "total de meses: $(ls data/pni_mensal/*.csv.gz 2>/dev/null | wc -l)"
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/pni_mensal
+          if git diff --cached --quiet; then
+            echo 'Nada novo.'
+            exit 0
+          fi
+          git commit -m "Agregados mensais do PNI novo"
+          git pull --rebase origin main
+          git push
