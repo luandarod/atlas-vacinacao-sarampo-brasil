@@ -26,9 +26,10 @@ import urllib.request
 from html.parser import HTMLParser
 
 HOST = "tabnet.datasus.gov.br"
-# O DATASUS costuma recusar conexão HTTPS de faixa de datacenter fora do Brasil.
-# Tentamos os dois esquemas antes de desistir.
-ESQUEMAS = ("https", "http")
+# O DATASUS costuma recusar, ou atender mal, conexão HTTPS de faixa de datacenter
+# fora do Brasil. O serviço é antigo e responde melhor em HTTP, então é por ele
+# que começamos, com o outro como rede de segurança.
+ESQUEMAS = ("http", "https")
 UA = "atlas-vacinacao-sarampo-brasil/2.0 (+https://github.com/luandarod/atlas-vacinacao-sarampo-brasil)"
 # Separar os dois tempos importa: descobrir que o host está bloqueado tem que
 # ser rápido, e uma consulta pesada do SINASC pode levar muitos minutos.
@@ -148,13 +149,21 @@ class Consulta:
         # O motor novo devolve o link do CSV relativo a /cgi/; o clássico às
         # vezes devolve caminho absoluto. Aceitamos os dois.
         prefixo = "" if caminho.startswith("/") else "/cgi/"
-        url = f"{self.esquema}://{HOST}{prefixo}{caminho}"
-        try:
-            return _abrir(url, corpo, timeout)
-        except urllib.error.HTTPError as e:
-            raise ErroDoTabnet(f"{caminho} respondeu HTTP {e.code}") from e
-        except Exception as e:  # noqa: BLE001
-            raise ErroDoTabnet(f"{caminho} falhou: {e}") from e
+        erros = []
+        # A sonda escolhe um esquema, mas o TabNet oscila: uma requisição que
+        # falha tenta o outro uma vez, e se der certo a execução troca para ele.
+        for esquema in (self.esquema, *[e for e in ESQUEMAS if e != self.esquema]):
+            try:
+                dados = _abrir(f"{esquema}://{HOST}{prefixo}{caminho}", corpo, timeout)
+                if esquema != self.esquema:
+                    print(f"    (troquei para {esquema})", flush=True)
+                    self.esquema = esquema
+                return dados
+            except urllib.error.HTTPError as e:
+                erros.append(f"{esquema}: HTTP {e.code}")
+            except Exception as e:  # noqa: BLE001
+                erros.append(f"{esquema}: {e}")
+        raise ErroDoTabnet(f"{caminho} falhou ({'; '.join(erros)})")
 
     def _opcao(self, campo: str, alvo: str) -> str:
         if campo not in self.form.selects:
