@@ -32,6 +32,14 @@ jobs:
       - name: Construir a triagem
         run: python scripts/construir_triagem.py --entrada data/bruto --saida outputs
 
+      - name: Guardar os CSVs crus para depuração
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabnet-bruto
+          path: data/bruto
+          retention-days: 7
+
       - name: Conferir a saída
         run: |
           python - <<'PY'
