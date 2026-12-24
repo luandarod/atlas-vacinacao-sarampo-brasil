@@ -27,6 +27,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
+import serie_ponte
+
 META = 95.0
 FONTE = "TabNet/DATASUS — Imunizações (SI-PNI/CGPNI/DEIDT/SVS/MS) e SINASC"
 UF = {11: "RO", 12: "AC", 13: "AM", 14: "RR", 15: "PA", 16: "AP", 17: "TO", 21: "MA",
@@ -165,7 +167,8 @@ def serie(dados: dict, i: int) -> dict:
             "municipios_com_dado": len(limpos)}
 
 
-def recalcular(entrada: Path, saida: Path, anos: list[str], cobertura: dict) -> dict:
+def recalcular(entrada: Path, saida: Path, anos: list[str], cobertura: dict,
+               anos_nv: list[str], nascidos: dict) -> dict:
     """Cobertura oficial ao lado da recalculada com nascidos vivos no denominador.
 
     Duas convenções, porque elas discordam e a diferença importa:
@@ -175,7 +178,6 @@ def recalcular(entrada: Path, saida: Path, anos: list[str], cobertura: dict) -> 
                    um ano em Y e deveria tomar a dose.
     """
     anos_doses, doses = ler(entrada / "doses_d1_1ano.csv")
-    anos_nv, nascidos = ler(entrada / "nascidos_vivos.csv")
     idx_doses = {a: i for i, a in enumerate(anos_doses)}
     idx_nv = {a: i for i, a in enumerate(anos_nv)}
     print(f"  doses: {len(doses)} linhas, anos {anos_doses}", flush=True)
@@ -255,7 +257,20 @@ def main() -> int:
     regional = triar(anos_r, r1, r2, "regiao_saude")
     escrever(saida / "triagem_regiao_saude.csv", regional)
 
-    recalculo = recalcular(entrada, saida, anos, d1)
+    anos_nv, nascidos = ler(entrada / "nascidos_vivos.csv")
+    recalculo = recalcular(entrada, saida, anos, d1, anos_nv, nascidos)
+
+    # A ponte sobre a quebra de 2022: mesma conta dos dois lados.
+    ponte = serie_ponte.construir(Path("data/pni_mensal"), nascidos, anos_nv,
+                                  recalculo["serie_recalculada_coorte"])
+    if ponte:
+        por_mun = ponte.pop("por_municipio")
+        linhas_rnds = [{"codigo": c, "uf": UF.get(int(c[:2]), ""), "ano": a,
+                        "cobertura_recalc_coorte": v}
+                       for c, anos_m in sorted(por_mun.items())
+                       for a, v in sorted(anos_m.items())]
+        if linhas_rnds:
+            escrever(saida / "cobertura_rnds_municipal.csv", linhas_rnds)
 
     resumo = {
         "fonte": FONTE,
@@ -271,6 +286,7 @@ def main() -> int:
         "nunca_abaixo": sum(1 for r in municipal if r["anos_abaixo_da_meta"] == 0),
         "regioes_abaixo_meta": sum(1 for r in regional if r["abaixo_da_meta"]),
         "recalculo": recalculo,
+        "ponte": ponte or None,
     }
 
     por_uf: dict[str, dict] = {}
@@ -301,6 +317,14 @@ def main() -> int:
           f"{resumo['serie_d2'][ultimo]['abaixo_meta']} abaixo da meta")
     print(f"  recálculo: divergência mediana {recalculo['divergencia_mediana_pp']} p.p., "
           f"{recalculo['divergencia_acima_de_10pp']} pares acima de 10 p.p.")
+    if ponte:
+        anos_ponte = list(ponte["serie_ponte"])
+        print(f"  ponte: {anos_ponte[0]} a {anos_ponte[-1]}, "
+              f"{ponte['municipios_rnds']} municípios no lado RNDS")
+        for a, d in ponte["serie_ponte"].items():
+            if d["origem"].startswith("PNI novo"):
+                marca = "" if d.get("completo") else f" (parcial, {d['meses_no_ano']} meses)"
+                print(f"    {a}: {d['mediana']}%{marca}")
     return 0
 
 
