@@ -167,6 +167,14 @@ def recalcular(entrada: Path, saida: Path, anos: list[str], cobertura: dict) -> 
     anos_nv, nascidos = ler(entrada / "nascidos_vivos.csv")
     idx_doses = {a: i for i, a in enumerate(anos_doses)}
     idx_nv = {a: i for i, a in enumerate(anos_nv)}
+    print(f"  doses: {len(doses)} linhas, anos {anos_doses}", flush=True)
+    print(f"  nascidos: {len(nascidos)} linhas, anos {anos_nv}", flush=True)
+    print(f"  chaves em comum com a cobertura: doses "
+          f"{len(set(doses) & set(cobertura))}, nascidos {len(set(nascidos) & set(cobertura))}",
+          flush=True)
+    exemplo = next(iter(cobertura)), next(iter(doses)), next(iter(nascidos))
+    print(f"  exemplos de chave: cobertura {exemplo[0]}, doses {exemplo[1]}, nascidos {exemplo[2]}",
+          flush=True)
 
     linhas, divergencias = [], []
     for cod, reg in cobertura.items():
