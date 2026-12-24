@@ -50,9 +50,20 @@ class LeitorDeFormulario(HTMLParser):
         self._valor: str | None = None
         self._texto: list[str] = []
 
+    def _fechar_opcao(self) -> None:
+        """O TabNet nao fecha <option>, entao a opcao so termina na proxima tag."""
+        if self._select and self._valor is not None:
+            texto = "".join(self._texto).strip()
+            if texto:
+                self.selects[self._select].append((self._valor, texto))
+        self._valor, self._texto = None, []
+
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "option":
+            self._fechar_opcao()
         if tag == "select" and a.get("name"):
+            self._fechar_opcao()
             self._select = a["name"]
             self.selects.setdefault(self._select, [])
         elif tag == "option" and self._select:
@@ -66,11 +77,14 @@ class LeitorDeFormulario(HTMLParser):
             self._texto.append(data)
 
     def handle_endtag(self, tag):
-        if tag == "option" and self._select and self._valor is not None:
-            self.selects[self._select].append((self._valor, "".join(self._texto).strip()))
-            self._valor, self._texto = None, []
-        elif tag == "select":
+        if tag in ("option", "select"):
+            self._fechar_opcao()
+        if tag == "select":
             self._select = None
+
+    def close(self):
+        self._fechar_opcao()
+        super().close()
 
 
 def buscar(url: str, dados: bytes | None = None) -> bytes:
@@ -141,6 +155,7 @@ def main() -> int:
 
     form = LeitorDeFormulario()
     form.feed(buscar(FORM).decode("iso-8859-1", "replace"))
+    form.close()
     if "Incremento" not in form.selects:
         raise SystemExit("não consegui ler o formulário do TabNet")
 
