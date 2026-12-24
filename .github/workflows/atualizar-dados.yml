@@ -1,0 +1,63 @@
+name: Atualizar cobertura do TabNet
+
+# A base de cobertura do TabNet é anual e muda quando o DATASUS publica um ano
+# novo ou revisa um ano antigo. Uma passada por mês pega as duas coisas sem
+# martelar o servidor. O botão "Run workflow" força a execução fora do ciclo.
+on:
+  schedule:
+    - cron: '17 9 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Extrair do TabNet
+        run: python scripts/extrair_tabnet.py --ano-inicial 2015 --saida data/bruto
+
+      - name: Construir a triagem
+        run: python scripts/construir_triagem.py --entrada data/bruto --saida outputs
+
+      - name: Conferir a saída
+        run: |
+          python - <<'PY'
+          import json, csv, sys
+          r = json.load(open('outputs/resumo_nacional.json'))
+          linhas = sum(1 for _ in csv.DictReader(open('outputs/triagem_cobertura_municipal.csv', encoding='utf-8')))
+          problemas = []
+          if r['municipios'] < 5000:
+              problemas.append(f"só {r['municipios']} municípios")
+          if linhas != r['municipios']:
+              problemas.append(f"CSV com {linhas} linhas e resumo com {r['municipios']}")
+          if not r['serie_d1'] or not r['serie_d2']:
+              problemas.append('série vazia')
+          if problemas:
+              sys.exit('saída inconsistente: ' + '; '.join(problemas))
+          print(f"ok: {r['municipios']} municípios, {r['periodo']}")
+          PY
+
+      - name: Publicar se mudou
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/bruto outputs
+          if git diff --cached --quiet; then
+            echo 'Nada mudou no TabNet desde a última execução.'
+            exit 0
+          fi
+          ANO=$(python -c "import json;print(json.load(open('outputs/resumo_nacional.json'))['periodo'])")
+          git commit -m "Atualizar cobertura do TabNet ($ANO)"
+          git push

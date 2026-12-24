@@ -34,65 +34,56 @@ A primeira versão separa, sem somar pesos:
 
 A fila é lexicográfica: maior lacuna até a meta, depois continuidade do esquema e queda recente. Ela não estima risco de surto. A base metodológica e o plano para uma versão empírica estão em `docs/metodologia.md` e `docs/referencias_metodologicas.md`.
 
-## Estrutura do repositório
+## O que os dados mostram
+
+Execução de 2026-12-24, sobre 5,570 municípios e o período 2015-2022:
+
+| | 2015 | 2022 |
+|---|---|---|
+| Mediana municipal, primeira dose | 97.93% | 91.66% |
+| Mediana municipal, segunda dose | 80.82% | 67.22% |
+| Municípios abaixo da meta, primeira dose | 2,295 | 3,084 |
+| Municípios abaixo da meta, segunda dose | 3,790 | 4,689 |
+
+A primeira dose caiu e se recuperou em parte. A segunda, que é a que fecha a suscetibilidade ao sarampo, não se recuperou: 4,689 municípios abaixo da meta em 2022, de 5,503 com registro. Só 138 municípios no país inteiro nunca ficaram abaixo da meta na primeira dose em todos os anos da série.
+
+1,548 municípios carregam ao menos um registro implausível (cobertura zerada, acima de 150% ou ano sem registro). Eles entram na fila sinalizados, nunca descartados em silêncio: tratar falha de registro como lacuna de cobertura produz a lista de prioridade errada.
+
+Painel público: <https://luandarodrigues-portfolio.vercel.app/dashboards/atlas-vacinacao-sarampo-brasil/>
+
+## Por que a série termina em 2022
+
+É o último ano da base de cobertura do TabNet. De 2023 em diante a cobertura passou a ser calculada por indivíduo, nos painéis baseados na RNDS, com outra metodologia. Emendar as duas séries criaria uma tendência artificial, então o atlas fica com a série comparável e diz isso em voz alta.
+
+Isso muda a pergunta para melhor. Para um alerta de sarampo hoje, o que importa não é a cobertura de um ano, é onde a falha de imunização se acumulou: uma criança não vacinada em 2019 continua suscetível agora.
+
+## Como os dados se atualizam
+
+Não há download manual no caminho. O GitHub Actions roda a extração todo dia 3, e dá para forçar pelo botão "Run workflow":
 
 ```text
-atlas-vacinacao-sarampo-brasil/
-|-- README.md
-|-- requirements.txt
-|-- data/
-|   `-- amostra/
-|       `-- amostra_lacuna_vacinal_municipal.csv
-|-- docs/
-|   |-- fontes_dados.md
-|   |-- metodologia.md
-|   |-- referencias_metodologicas.md
-|   |-- roadmap_calibracao_risco.md
-|   |-- post_pronto.md
-|   `-- rascunho_post.md
-|-- notebooks/
-|   `-- atlas_lacunas_vacinais_sarampo.ipynb
-|-- outputs/
-|   `-- figuras/
-`-- src/
-    |-- cartao_social.py
-    |-- graficos.py
-    `-- pontuacao.py
+scripts/extrair_tabnet.py      le o formulario do TabNet, monta a consulta,
+                               baixa o CSV gerado para data/bruto/
+scripts/construir_triagem.py   aplica as regras de triagem e escreve outputs/
+.github/workflows/             agenda mensal, confere a saida e publica
 ```
 
-## Plano de dados
+O extrator lê o formulário do TabNet a cada execução em vez de ter os parâmetros fixos no código, então um ano novo publicado pelo DATASUS entra sozinho. Se o formulário mudar a ponto de quebrar a consulta, o job falha de forma visível em vez de publicar dado errado, e há uma checagem de sanidade antes de qualquer commit.
 
-O notebook roda em dois modos:
+Para rodar na mão:
 
-1. Modo amostra: usa o pequeno CSV em `data/amostra/` para testar o fluxo.
-2. Modo real: troca a amostra por uma exportação municipal de cobertura do DataSUS/TabNet ou dos painéis de vacinação do Ministério da Saúde.
-
-Campos esperados na base real:
-
-```text
-uf
-municipio
-ano
-vacina
-dose_ou_esquema
-cobertura_pct
-abandono_pct
-meta_cobertura_pct
+```bash
+python scripts/extrair_tabnet.py
+python scripts/construir_triagem.py
 ```
-
-Primeiro recorte que faz sentido:
-
-- Tríplice viral, especialmente primeira e segunda dose quando houver essa separação.
-- Comparação opcional com pólio ou outra vacina infantil, para entender se a lacuna parece específica do sarampo ou parte de um problema mais amplo de imunização.
 
 ## Saídas
 
-O notebook exporta:
+- `outputs/triagem_cobertura_municipal.csv` — a fila completa, um município por linha
+- `outputs/resumo_nacional.json` — séries nacionais, agregados por UF e contagens
+- `data/bruto/cobertura_triplice_viral_d1.csv` e `_d2.csv` — o que o TabNet devolveu, sem tratamento
 
-- `outputs/triagem_cobertura_municipal.csv`
-- `outputs/figuras/01_ranking_prioridade_revisao.png`
-- `outputs/figuras/02_cobertura_vs_abandono.png`
-- `outputs/figuras/03_card_post.png`
+A fila é lexicográfica, sem somar pesos: déficit acumulado até a meta, depois a lacuna do último ano, depois a desistência entre a primeira e a segunda dose.
 
 ## Interpretação
 

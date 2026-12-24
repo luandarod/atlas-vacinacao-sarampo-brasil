@@ -1,0 +1,340 @@
+{
+  "fonte": "TabNet/DATASUS — Imunizações, Cobertura (SI-PNI/CGPNI/DEIDT/SVS/MS)",
+  "extraido_em": "2026-12-24",
+  "periodo": "2015-2022",
+  "ano_mais_recente": "2022",
+  "municipios": 5570,
+  "serie_d1": {
+    "2015": {
+      "mediana": 97.93,
+      "abaixo_meta": 2295,
+      "municipios_com_dado": 5251
+    },
+    "2016": {
+      "mediana": 98.0,
+      "abaixo_meta": 2299,
+      "municipios_com_dado": 5206
+    },
+    "2017": {
+      "mediana": 91.36,
+      "abaixo_meta": 3071,
+      "municipios_com_dado": 5341
+    },
+    "2018": {
+      "mediana": 96.32,
+      "abaixo_meta": 2496,
+      "municipios_com_dado": 5325
+    },
+    "2019": {
+      "mediana": 96.62,
+      "abaixo_meta": 2449,
+      "municipios_com_dado": 5271
+    },
+    "2020": {
+      "mediana": 90.48,
+      "abaixo_meta": 3080,
+      "municipios_com_dado": 5346
+    },
+    "2021": {
+      "mediana": 84.77,
+      "abaixo_meta": 3715,
+      "municipios_com_dado": 5404
+    },
+    "2022": {
+      "mediana": 91.66,
+      "abaixo_meta": 3084,
+      "municipios_com_dado": 5376
+    }
+  },
+  "serie_d2": {
+    "2015": {
+      "mediana": 80.82,
+      "abaixo_meta": 3790,
+      "municipios_com_dado": 5430
+    },
+    "2016": {
+      "mediana": 85.68,
+      "abaixo_meta": 3371,
+      "municipios_com_dado": 5326
+    },
+    "2017": {
+      "mediana": 80.4,
+      "abaixo_meta": 3994,
+      "municipios_com_dado": 5457
+    },
+    "2018": {
+      "mediana": 84.91,
+      "abaixo_meta": 3769,
+      "municipios_com_dado": 5463
+    },
+    "2019": {
+      "mediana": 88.1,
+      "abaixo_meta": 3521,
+      "municipios_com_dado": 5417
+    },
+    "2020": {
+      "mediana": 74.03,
+      "abaixo_meta": 4160,
+      "municipios_com_dado": 5437
+    },
+    "2021": {
+      "mediana": 60.92,
+      "abaixo_meta": 4824,
+      "municipios_com_dado": 5446
+    },
+    "2022": {
+      "mediana": 67.22,
+      "abaixo_meta": 4689,
+      "municipios_com_dado": 5503
+    }
+  },
+  "com_alerta_de_qualidade": 1548,
+  "abaixo_meta_ultimo_ano": 3085,
+  "todos_os_anos_abaixo": 306,
+  "nunca_abaixo": 138,
+  "por_uf": [
+    {
+      "uf": "RR",
+      "municipios": 15,
+      "abaixo_d1": 13,
+      "abaixo_d2": 15,
+      "deficit_mediano_pp": 23.92,
+      "pct_abaixo_d1": 86.7,
+      "pct_abaixo_d2": 100.0
+    },
+    {
+      "uf": "AC",
+      "municipios": 22,
+      "abaixo_d1": 19,
+      "abaixo_d2": 22,
+      "deficit_mediano_pp": 23.12,
+      "pct_abaixo_d1": 86.4,
+      "pct_abaixo_d2": 100.0
+    },
+    {
+      "uf": "PA",
+      "municipios": 144,
+      "abaixo_d1": 128,
+      "abaixo_d2": 143,
+      "deficit_mediano_pp": 19.32,
+      "pct_abaixo_d1": 88.9,
+      "pct_abaixo_d2": 99.3
+    },
+    {
+      "uf": "AP",
+      "municipios": 16,
+      "abaixo_d1": 15,
+      "abaixo_d2": 16,
+      "deficit_mediano_pp": 17.46,
+      "pct_abaixo_d1": 93.8,
+      "pct_abaixo_d2": 100.0
+    },
+    {
+      "uf": "MA",
+      "municipios": 217,
+      "abaixo_d1": 166,
+      "abaixo_d2": 206,
+      "deficit_mediano_pp": 15.76,
+      "pct_abaixo_d1": 76.5,
+      "pct_abaixo_d2": 94.9
+    },
+    {
+      "uf": "AM",
+      "municipios": 62,
+      "abaixo_d1": 53,
+      "abaixo_d2": 60,
+      "deficit_mediano_pp": 14.29,
+      "pct_abaixo_d1": 85.5,
+      "pct_abaixo_d2": 96.8
+    },
+    {
+      "uf": "RJ",
+      "municipios": 92,
+      "abaixo_d1": 82,
+      "abaixo_d2": 89,
+      "deficit_mediano_pp": 13.09,
+      "pct_abaixo_d1": 89.1,
+      "pct_abaixo_d2": 96.7
+    },
+    {
+      "uf": "RN",
+      "municipios": 167,
+      "abaixo_d1": 115,
+      "abaixo_d2": 150,
+      "deficit_mediano_pp": 13.08,
+      "pct_abaixo_d1": 68.9,
+      "pct_abaixo_d2": 89.8
+    },
+    {
+      "uf": "BA",
+      "municipios": 417,
+      "abaixo_d1": 252,
+      "abaixo_d2": 391,
+      "deficit_mediano_pp": 12.15,
+      "pct_abaixo_d1": 60.4,
+      "pct_abaixo_d2": 93.8
+    },
+    {
+      "uf": "DF",
+      "municipios": 1,
+      "abaixo_d1": 1,
+      "abaixo_d2": 1,
+      "deficit_mediano_pp": 11.41,
+      "pct_abaixo_d1": 100.0,
+      "pct_abaixo_d2": 100.0
+    },
+    {
+      "uf": "PI",
+      "municipios": 224,
+      "abaixo_d1": 126,
+      "abaixo_d2": 200,
+      "deficit_mediano_pp": 11.04,
+      "pct_abaixo_d1": 56.2,
+      "pct_abaixo_d2": 89.3
+    },
+    {
+      "uf": "GO",
+      "municipios": 246,
+      "abaixo_d1": 139,
+      "abaixo_d2": 220,
+      "deficit_mediano_pp": 9.31,
+      "pct_abaixo_d1": 56.5,
+      "pct_abaixo_d2": 89.4
+    },
+    {
+      "uf": "SE",
+      "municipios": 75,
+      "abaixo_d1": 47,
+      "abaixo_d2": 64,
+      "deficit_mediano_pp": 8.23,
+      "pct_abaixo_d1": 62.7,
+      "pct_abaixo_d2": 85.3
+    },
+    {
+      "uf": "MS",
+      "municipios": 79,
+      "abaixo_d1": 40,
+      "abaixo_d2": 66,
+      "deficit_mediano_pp": 8.16,
+      "pct_abaixo_d1": 50.6,
+      "pct_abaixo_d2": 83.5
+    },
+    {
+      "uf": "MT",
+      "municipios": 141,
+      "abaixo_d1": 60,
+      "abaixo_d2": 121,
+      "deficit_mediano_pp": 8.12,
+      "pct_abaixo_d1": 42.6,
+      "pct_abaixo_d2": 85.8
+    },
+    {
+      "uf": "SP",
+      "municipios": 645,
+      "abaixo_d1": 412,
+      "abaixo_d2": 554,
+      "deficit_mediano_pp": 8.04,
+      "pct_abaixo_d1": 63.9,
+      "pct_abaixo_d2": 85.9
+    },
+    {
+      "uf": "PB",
+      "municipios": 223,
+      "abaixo_d1": 111,
+      "abaixo_d2": 180,
+      "deficit_mediano_pp": 7.65,
+      "pct_abaixo_d1": 49.8,
+      "pct_abaixo_d2": 80.7
+    },
+    {
+      "uf": "RS",
+      "municipios": 497,
+      "abaixo_d1": 248,
+      "abaixo_d2": 387,
+      "deficit_mediano_pp": 7.58,
+      "pct_abaixo_d1": 49.9,
+      "pct_abaixo_d2": 77.9
+    },
+    {
+      "uf": "TO",
+      "municipios": 139,
+      "abaixo_d1": 70,
+      "abaixo_d2": 124,
+      "deficit_mediano_pp": 7.58,
+      "pct_abaixo_d1": 50.4,
+      "pct_abaixo_d2": 89.2
+    },
+    {
+      "uf": "AL",
+      "municipios": 102,
+      "abaixo_d1": 50,
+      "abaixo_d2": 86,
+      "deficit_mediano_pp": 7.22,
+      "pct_abaixo_d1": 49.0,
+      "pct_abaixo_d2": 84.3
+    },
+    {
+      "uf": "PE",
+      "municipios": 185,
+      "abaixo_d1": 115,
+      "abaixo_d2": 172,
+      "deficit_mediano_pp": 6.49,
+      "pct_abaixo_d1": 62.2,
+      "pct_abaixo_d2": 93.0
+    },
+    {
+      "uf": "PR",
+      "municipios": 399,
+      "abaixo_d1": 175,
+      "abaixo_d2": 297,
+      "deficit_mediano_pp": 6.25,
+      "pct_abaixo_d1": 43.9,
+      "pct_abaixo_d2": 74.4
+    },
+    {
+      "uf": "ES",
+      "municipios": 78,
+      "abaixo_d1": 63,
+      "abaixo_d2": 73,
+      "deficit_mediano_pp": 5.94,
+      "pct_abaixo_d1": 80.8,
+      "pct_abaixo_d2": 93.6
+    },
+    {
+      "uf": "SC",
+      "municipios": 295,
+      "abaixo_d1": 91,
+      "abaixo_d2": 238,
+      "deficit_mediano_pp": 5.46,
+      "pct_abaixo_d1": 30.8,
+      "pct_abaixo_d2": 80.7
+    },
+    {
+      "uf": "MG",
+      "municipios": 853,
+      "abaixo_d1": 392,
+      "abaixo_d2": 657,
+      "deficit_mediano_pp": 4.79,
+      "pct_abaixo_d1": 46.0,
+      "pct_abaixo_d2": 77.0
+    },
+    {
+      "uf": "CE",
+      "municipios": 184,
+      "abaixo_d1": 79,
+      "abaixo_d2": 138,
+      "deficit_mediano_pp": 4.5,
+      "pct_abaixo_d1": 42.9,
+      "pct_abaixo_d2": 75.0
+    },
+    {
+      "uf": "RO",
+      "municipios": 52,
+      "abaixo_d1": 23,
+      "abaixo_d2": 45,
+      "deficit_mediano_pp": 4.33,
+      "pct_abaixo_d1": 44.2,
+      "pct_abaixo_d2": 86.5
+    }
+  ]
+}
