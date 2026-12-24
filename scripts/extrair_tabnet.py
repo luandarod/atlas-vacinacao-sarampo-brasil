@@ -21,6 +21,9 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+# O TabNet costuma recusar conexao de fora do Brasil. Tentamos HTTPS e HTTP
+# antes de desistir, porque o bloqueio nem sempre cobre as duas portas.
+ESQUEMAS = ("https", "http")
 BASE = "https://tabnet.datasus.gov.br/cgi/"
 DEF = "bd_pni/cpnibr.def"
 FORM = BASE + "dhdat.exe?" + DEF
@@ -71,11 +74,22 @@ class LeitorDeFormulario(HTMLParser):
 
 
 def buscar(url: str, dados: bytes | None = None) -> bytes:
-    req = urllib.request.Request(url, data=dados, headers={"User-Agent": UA})
-    if dados is not None:
-        req.add_header("Content-Type", "application/x-www-form-urlencoded")
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        return r.read()
+    erros = []
+    for esquema in ESQUEMAS:
+        tentativa = re.sub(r"^https?", esquema, url)
+        req = urllib.request.Request(tentativa, data=dados, headers={"User-Agent": UA})
+        if dados is not None:
+            req.add_header("Content-Type", "application/x-www-form-urlencoded")
+        try:
+            with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+                return r.read()
+        except Exception as e:                      # noqa: BLE001 - queremos o motivo de cada esquema
+            erros.append(f"{esquema}: {e}")
+    raise SystemExit(
+        "nao consegui falar com o TabNet (" + "; ".join(erros) + "). "
+        "O DATASUS costuma bloquear faixas de datacenter fora do Brasil; "
+        "rode a extracao de uma rede brasileira."
+    )
 
 
 def escolher(opcoes: list[tuple[str, str]], alvo: str) -> str:
