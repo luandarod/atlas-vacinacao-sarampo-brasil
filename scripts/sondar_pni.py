@@ -1,68 +1,68 @@
-"""Sonda os arquivos de doses aplicadas do PNI novo (2023 em diante).
+"""Sonda um mês de doses aplicadas do PNI novo (2023 em diante).
 
-Mede o tamanho de cada mês e lê o cabeçalho de um deles, para dimensionar o
-agregador antes de escrevê-lo. Rodar na mão, pelo workflow de sondagem.
+Descobre como a tríplice viral aparece nos códigos, quais são os rótulos de
+dose e como a idade é registrada, e mede o tempo de download e de leitura.
+Serve para dimensionar o agregador. Rodar na mão, pelo workflow de sondagem.
 """
 from __future__ import annotations
 
+import collections
+import csv
 import io
 import sys
+import time
 import urllib.request
 import zipfile
 
 BASE = "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/PNI/csv"
-MESES = ["jan", "fev", "mar", "abr", "mai", "jun",
-         "jul", "ago", "set", "out", "nov", "dez"]
 UA = "atlas-vacinacao-sarampo-brasil/2.0"
-
-
-def url(mes: str, ano: int) -> str:
-    return f"{BASE}/vacinacao_{mes}_{ano}_csv.zip"
-
-
-def tamanho(u: str) -> int | None:
-    req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": UA})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return int(r.headers.get("Content-Length", 0))
-    except Exception as e:  # noqa: BLE001
-        print(f"    {u.split('/')[-1]}: {e}", flush=True)
-        return None
+ALVO = "vacinacao_jan_2024_csv.zip"
+PISTA = ("triplice", "tríplice", "viral", "scr", "sarampo", "mmr")
 
 
 def main() -> int:
-    total = 0
-    for ano in (2023, 2024, 2025, 2026):
-        tamanhos = []
-        for mes in MESES:
-            t = tamanho(url(mes, ano))
-            if t:
-                tamanhos.append(t)
-        soma = sum(tamanhos)
-        total += soma
-        print(f"{ano}: {len(tamanhos)} meses, {soma / 1e9:.2f} GB comprimidos", flush=True)
-    print(f"total: {total / 1e9:.2f} GB comprimidos", flush=True)
-
-    alvo = url("jan", 2024)
-    print(f"\nlendo o cabeçalho de {alvo.split('/')[-1]}", flush=True)
-    req = urllib.request.Request(alvo, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=600) as r:
+    u = f"{BASE}/{ALVO}"
+    t0 = time.monotonic()
+    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}),
+                                timeout=900) as r:
         bruto = r.read()
-    print(f"  baixado: {len(bruto) / 1e6:.0f} MB", flush=True)
+    baixa = time.monotonic() - t0
+    print(f"download: {len(bruto) / 1e6:.0f} MB em {baixa:.0f}s "
+          f"({len(bruto) / 1e6 / baixa:.1f} MB/s)", flush=True)
 
+    imuno = collections.Counter()
+    nomes = collections.Counter()
+    doses_tv = collections.Counter()
+    idades_tv = collections.Counter()
+    municipios_tv = set()
+    total = 0
+
+    t1 = time.monotonic()
     with zipfile.ZipFile(io.BytesIO(bruto)) as z:
-        nomes = z.namelist()
-        print(f"  dentro do zip: {nomes}", flush=True)
-        with z.open(nomes[0]) as fh:
-            envelope = io.TextIOWrapper(fh, encoding="latin-1", newline="")
-            cabecalho = envelope.readline().rstrip("\n")
-            print(f"  colunas: {cabecalho}", flush=True)
-            for i in range(2):
-                print(f"  linha {i + 1}: {envelope.readline().rstrip()[:400]}", flush=True)
-            n = 2
-            for _ in envelope:
-                n += 1
-            print(f"  linhas no mês: {n:,}", flush=True)
+        nome = z.namelist()[0]
+        with z.open(nome) as fh:
+            texto = io.TextIOWrapper(fh, encoding="latin-1", newline="")
+            leitor = csv.DictReader(texto, delimiter=";")
+            for linha in leitor:
+                total += 1
+                sg = (linha.get("sg_imunobiologico") or "").strip()
+                nome_vac = (linha.get("ds_nome") or "").strip()
+                imuno[sg] += 1
+                alvo = any(p in sg.lower() or p in nome_vac.lower() for p in PISTA)
+                if alvo:
+                    nomes[f"{sg} | {nome_vac}"] += 1
+                    doses_tv[(linha.get("ds_tipo_dose") or "").strip()] += 1
+                    idades_tv[(linha.get("nu_idade_paciente") or "").strip()] += 1
+                    municipios_tv.add((linha.get("co_municipio_paciente") or "").strip())
+    leitura = time.monotonic() - t1
+
+    print(f"leitura: {total:,} linhas em {leitura:.0f}s "
+          f"({total / leitura / 1000:.0f} mil linhas/s)", flush=True)
+    print(f"\nimunobiológicos mais frequentes: {imuno.most_common(8)}", flush=True)
+    print(f"\ncandidatos a tríplice viral: {nomes.most_common(12)}", flush=True)
+    print(f"\nrótulos de dose nesses: {doses_tv.most_common(10)}", flush=True)
+    print(f"\nidades nesses: {sorted(idades_tv.items(), key=lambda x: -x[1])[:15]}", flush=True)
+    print(f"\nmunicípios distintos nesses: {len(municipios_tv)}", flush=True)
     return 0
 
 
