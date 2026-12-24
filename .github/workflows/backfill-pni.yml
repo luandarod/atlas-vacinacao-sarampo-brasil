@@ -3,6 +3,9 @@ name: Backfill do PNI novo
 # Os arquivos mensais do PNI somam 107 GB comprimidos de 2023 a 2026. Cada mês é
 # processado num job próprio, em paralelo, e sai de lá como um agregado de
 # algumas centenas de kilobytes. Rodar na mão, uma vez por período novo.
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:

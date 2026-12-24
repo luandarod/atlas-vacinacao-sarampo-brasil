@@ -1,0 +1,41 @@
+name: Juntar agregados do PNI de uma execução
+
+# Resgate: pega os artefatos de uma execução do backfill e os publica, sem
+# reprocessar os 107 GB. Serve quando o backfill agrega tudo mas falha na
+# publicação.
+permissions:
+  contents: write
+  actions: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      execucao:
+        description: 'ID da execução do backfill'
+        required: true
+
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar os agregados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data/pni_mensal
+          gh run download ${{ inputs.execucao }} -p 'pni-*' -D /tmp/pni
+          find /tmp/pni -name '*.csv.gz' -exec cp {} data/pni_mensal/ \;
+          echo "meses recuperados: $(ls data/pni_mensal/*.csv.gz | wc -l)"
+      - name: Publicar
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/pni_mensal
+          if git diff --cached --quiet; then
+            echo 'Nada novo.'
+            exit 0
+          fi
+          git commit -m "Agregados mensais do PNI novo (2023-2026)"
+          git pull --rebase origin main
+          git push
