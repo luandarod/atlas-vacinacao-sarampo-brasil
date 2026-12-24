@@ -1,0 +1,16 @@
+name: Sondar os arquivos do PNI novo
+
+# Só na mão: serve para dimensionar o agregador de 2023 em diante.
+on:
+  workflow_dispatch:
+
+jobs:
+  sondar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/sondar_pni.py
