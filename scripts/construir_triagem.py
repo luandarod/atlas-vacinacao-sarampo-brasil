@@ -59,10 +59,21 @@ def ler(caminho: Path) -> tuple[list[str], dict[str, dict]]:
     """Lê um CSV do TabNet com uma geografia na linha e anos nas colunas."""
     linhas = caminho.read_text(encoding="utf-8").splitlines()
     leitor = list(csv.reader(linhas, delimiter=";"))
-    cabecalho = [c.strip() for c in leitor[0]]
-    anos = [c for c in cabecalho[1:] if c.isdigit()]
+
+    # O motor novo começa pelo cabeçalho; o clássico põe uma linha de título
+    # antes. Achamos o cabeçalho pelo que ele é: a primeira linha com dois ou
+    # mais anos de quatro dígitos.
+    cabecalho, inicio = None, 0
+    for i, linha in enumerate(leitor[:8]):
+        celulas = [c.strip() for c in linha]
+        if sum(1 for c in celulas[1:] if re.fullmatch(r"\d{4}", c)) >= 2:
+            cabecalho, inicio = celulas, i + 1
+            break
+    if cabecalho is None:
+        raise SystemExit(f"{caminho} não tem uma linha de cabeçalho com anos")
+    anos = [c for c in cabecalho[1:] if re.fullmatch(r"\d{4}", c)]
     dados: dict[str, dict] = {}
-    for linha in leitor[1:]:
+    for linha in leitor[inicio:]:
         if not linha or not re.match(r"^\d{4,6} ", linha[0]):
             continue
         rotulo = linha[0]
