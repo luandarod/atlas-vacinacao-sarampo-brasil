@@ -29,6 +29,28 @@ jobs:
       - name: Extrair do TabNet
         run: python scripts/extrair_tabnet.py --ano-inicial 2015 --saida data/bruto
 
+      - name: Atualizar os meses recentes do PNI novo
+        continue-on-error: true
+        run: |
+          # A RNDS recebe registro com atraso, então os dois últimos meses são
+          # reprocessados a cada rodada. O backfill cuida do histórico.
+          python - <<'PY'
+          import subprocess, sys
+          from datetime import date
+          hoje = date.today()
+          alvos = []
+          for recuo in (0, 1):
+              m = hoje.month - recuo
+              a = hoje.year if m > 0 else hoje.year - 1
+              alvos.append((a, m if m > 0 else 12 + m))
+          for ano, mes in alvos:
+              print(f"-- {ano}-{mes:02d}", flush=True)
+              r = subprocess.run([sys.executable, 'scripts/agregar_pni.py',
+                                  '--ano', str(ano), '--mes', str(mes)])
+              if r.returncode:
+                  print(f"   {ano}-{mes:02d} nao veio desta vez", flush=True)
+          PY
+
       - name: Construir a triagem
         run: python scripts/construir_triagem.py --entrada data/bruto --saida outputs
 
@@ -70,7 +92,7 @@ jobs:
         run: |
           git config user.name  'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
-          git add data/bruto outputs
+          git add data/bruto data/pni_mensal outputs
           if git diff --cached --quiet; then
             echo 'Nada mudou no TabNet desde a última execução.'
             exit 0

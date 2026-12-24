@@ -118,7 +118,97 @@
     "divergencia_acima_de_10pp": 19312,
     "pares_comparaveis": 44560
   },
-  "ponte": null,
+  "ponte": {
+    "serie_ponte": {
+      "2015": {
+        "mediana": 96.76,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2016": {
+        "mediana": 98.26,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2017": {
+        "mediana": 101.71,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2018": {
+        "mediana": 96.47,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2019": {
+        "mediana": 97.7,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2020": {
+        "mediana": 94.26,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2021": {
+        "mediana": 88.68,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2022": {
+        "mediana": 93.33,
+        "origem": "SI-PNI antigo (TabNet)"
+      },
+      "2023": {
+        "mediana": 98.44,
+        "origem": "PNI novo (RNDS)",
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2024": {
+        "mediana": 93.2,
+        "origem": "PNI novo (RNDS)",
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2025": {
+        "mediana": 91.36,
+        "origem": "PNI novo (RNDS)",
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2026": {
+        "mediana": 91.4,
+        "origem": "PNI novo (RNDS)",
+        "meses_no_ano": 12,
+        "completo": false
+      }
+    },
+    "detalhe_rnds": {
+      "2023": {
+        "mediana": 98.44,
+        "abaixo_meta": 2256,
+        "municipios_com_dado": 5429,
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2024": {
+        "mediana": 93.2,
+        "abaixo_meta": 3073,
+        "municipios_com_dado": 5532,
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2025": {
+        "mediana": 91.36,
+        "abaixo_meta": 3451,
+        "municipios_com_dado": 5553,
+        "meses_no_ano": 12,
+        "completo": true
+      },
+      "2026": {
+        "mediana": 91.4,
+        "abaixo_meta": 3465,
+        "municipios_com_dado": 5555,
+        "meses_no_ano": 12,
+        "completo": false
+      }
+    },
+    "municipios_rnds": 5571
+  },
   "por_uf": [
     {
       "uf": "RR",

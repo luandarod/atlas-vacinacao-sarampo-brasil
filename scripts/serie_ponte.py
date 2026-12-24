@@ -17,6 +17,7 @@ import csv
 import gzip
 import re
 import statistics as st
+from datetime import date
 from pathlib import Path
 
 DOSE_ALVO = "1ª Dose"
@@ -73,11 +74,14 @@ def construir(pasta: Path, nascidos: dict, anos_nv: list[str],
         vals = [v[ano] for v in por_municipio.values()
                 if ano in v and 0 < v[ano] <= 150]
         if vals:
+            # O ano corrente nunca conta como fechado: a RNDS recebe registro
+            # com atraso, e o arquivo do mês em curso existe mesmo incompleto.
+            completo = len(meses.get(ano, ())) == 12 and int(ano) < date.today().year
             serie[ano] = {"mediana": round(st.median(vals), 2),
                           "abaixo_meta": sum(1 for x in vals if x < 95),
                           "municipios_com_dado": len(vals),
                           "meses_no_ano": len(meses.get(ano, ())),
-                          "completo": len(meses.get(ano, ())) == 12}
+                          "completo": completo}
 
     # O lado antigo já foi recalculado com a mesma conta; aqui só juntamos.
     ponte = {}
