@@ -4,6 +4,15 @@ Triagem de lacuna de cobertura, não previsão de surto e não escore de risco.
 A fila é lexicográfica, sem somar pesos: déficit acumulado, depois a lacuna do
 último ano, depois a desistência entre a primeira e a segunda dose.
 
+Três saídas:
+
+  triagem_cobertura_municipal.csv   a fila por município
+  triagem_regiao_saude.csv          a mesma fila por região de saúde (CIR),
+                                    onde o ruído de residência contra ocorrência
+                                    some e o número fica confiável
+  cobertura_recalculada.csv         cobertura oficial ao lado da recalculada com
+                                    nascidos vivos do SINASC no denominador
+
 Uso:
     python scripts/construir_triagem.py [--entrada data/bruto] [--saida outputs]
 """
@@ -19,7 +28,7 @@ from datetime import date
 from pathlib import Path
 
 META = 95.0
-FONTE = "TabNet/DATASUS — Imunizações, Cobertura (SI-PNI/CGPNI/DEIDT/SVS/MS)"
+FONTE = "TabNet/DATASUS — Imunizações (SI-PNI/CGPNI/DEIDT/SVS/MS) e SINASC"
 UF = {11: "RO", 12: "AC", 13: "AM", 14: "RR", 15: "PA", 16: "AP", 17: "TO", 21: "MA",
       22: "PI", 23: "CE", 24: "RN", 25: "PB", 26: "PE", 27: "AL", 28: "SE", 29: "BA",
       31: "MG", 32: "ES", 33: "RJ", 35: "SP", 41: "PR", 42: "SC", 43: "RS", 50: "MS",
@@ -38,7 +47,7 @@ def consertar(s: str) -> str:
 
 def numero(cru: str) -> float | None:
     cru = cru.strip()
-    if cru in ("-", "", "...", "..") :
+    if cru in ("-", "", "...", ".."):
         return None
     try:
         return float(cru.replace(".", "").replace(",", "."))
@@ -47,22 +56,27 @@ def numero(cru: str) -> float | None:
 
 
 def ler(caminho: Path) -> tuple[list[str], dict[str, dict]]:
+    """Lê um CSV do TabNet com uma geografia na linha e anos nas colunas."""
     linhas = caminho.read_text(encoding="utf-8").splitlines()
     leitor = list(csv.reader(linhas, delimiter=";"))
     cabecalho = [c.strip() for c in leitor[0]]
     anos = [c for c in cabecalho[1:] if c.isdigit()]
     dados: dict[str, dict] = {}
     for linha in leitor[1:]:
-        if not linha or not re.match(r"^\d{6} ", linha[0]):
+        if not linha or not re.match(r"^\d{4,6} ", linha[0]):
             continue
-        cod = linha[0][:6]
-        nome = consertar(linha[0][7:].strip().replace("\\'", "'"))
-        dados[cod] = {"municipio": nome, "v": [numero(c) for c in linha[1:1 + len(anos)]]}
+        rotulo = linha[0]
+        corte = rotulo.index(" ")
+        cod = rotulo[:corte]
+        nome = consertar(rotulo[corte + 1:].strip().replace("\\'", "'"))
+        dados[cod] = {"nome": nome, "v": [numero(c) for c in linha[1:1 + len(anos)]]}
+    if not dados:
+        raise SystemExit(f"{caminho} não trouxe nenhuma linha reconhecível")
     return anos, dados
 
 
 def alerta(v: float | None) -> str | None:
-    """O que o próprio DATASUS avisa estar em revisão, visto no município."""
+    """O que o próprio DATASUS avisa estar em revisão, visto de perto."""
     if v is None:
         return "sem registro"
     if v == 0:
@@ -72,15 +86,10 @@ def alerta(v: float | None) -> str | None:
     return None
 
 
-def construir(entrada: Path, saida: Path) -> dict:
-    anos, d1 = ler(entrada / "cobertura_triplice_viral_d1.csv")
-    anos2, d2 = ler(entrada / "cobertura_triplice_viral_d2.csv")
-    if anos != anos2:
-        raise SystemExit(f"D1 e D2 cobrem períodos diferentes: {anos} vs {anos2}")
+def triar(anos: list[str], d1: dict, d2: dict, rotulo_geo: str) -> list[dict]:
     ultimo = len(anos) - 1
-    base_fim = min(5, len(anos))          # os cinco primeiros anos servem de linha de base
-
-    linhas = []
+    base_fim = min(5, len(anos))
+    fila = []
     for cod, reg in d1.items():
         a = reg["v"]
         b = d2.get(cod, {}).get("v", [None] * len(anos))
@@ -105,9 +114,9 @@ def construir(entrada: Path, saida: Path) -> dict:
         if flags:
             motivos.append("valor implausivel: revisar o registro antes de concluir")
 
-        linhas.append({
-            "cod_ibge": cod,
-            "municipio": reg["municipio"],
+        fila.append({
+            "codigo": cod,
+            rotulo_geo: reg["nome"],
             "uf": UF.get(int(cod[:2]), ""),
             f"d1_{anos[ultimo]}": a_fim,
             f"d2_{anos[ultimo]}": b_fim,
@@ -122,49 +131,138 @@ def construir(entrada: Path, saida: Path) -> dict:
             "motivos_revisao": "; ".join(motivos) if motivos else "dentro da meta",
         })
 
-    linhas.sort(key=lambda r: (-(r["deficit_acumulado_pp"] or -1),
-                               -(r["lacuna_meta_pp"] or -1),
-                               -(r["desistencia_d1_d2_pp"] or -1)))
-    for i, r in enumerate(linhas, 1):
+    fila.sort(key=lambda r: (-(r["deficit_acumulado_pp"] or -1),
+                             -(r["lacuna_meta_pp"] or -1),
+                             -(r["desistencia_d1_d2_pp"] or -1)))
+    for i, r in enumerate(fila, 1):
         r["ordem_revisao"] = i
+    return fila
 
-    saida.mkdir(parents=True, exist_ok=True)
-    with (saida / "triagem_cobertura_municipal.csv").open("w", newline="", encoding="utf-8") as fh:
+
+def escrever(caminho: Path, linhas: list[dict]) -> None:
+    with caminho.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(linhas[0]))
         w.writeheader()
         w.writerows(linhas)
 
-    def nacional(dados: dict, i: int) -> dict:
-        limpos = [r["v"][i] for r in dados.values()
-                  if r["v"][i] is not None and 0 < r["v"][i] <= 150]
-        return {"mediana": round(st.median(limpos), 2),
-                "abaixo_meta": sum(1 for v in limpos if v < META),
-                "municipios_com_dado": len(limpos)}
 
-    chave_d1, chave_d2 = f"d1_{anos[ultimo]}", f"d2_{anos[ultimo]}"
+def serie(dados: dict, i: int) -> dict:
+    limpos = [r["v"][i] for r in dados.values()
+              if r["v"][i] is not None and 0 < r["v"][i] <= 150]
+    return {"mediana": round(st.median(limpos), 2),
+            "abaixo_meta": sum(1 for v in limpos if v < META),
+            "municipios_com_dado": len(limpos)}
+
+
+def recalcular(entrada: Path, saida: Path, anos: list[str], cobertura: dict) -> dict:
+    """Cobertura oficial ao lado da recalculada com nascidos vivos no denominador.
+
+    Duas convenções, porque elas discordam e a diferença importa:
+      mesmo ano  - doses do ano Y sobre nascidos vivos de Y, que é a convenção da
+                   base oficial;
+      coorte     - doses de Y sobre nascidos vivos de Y-1, que é quem de fato faz
+                   um ano em Y e deveria tomar a dose.
+    """
+    anos_doses, doses = ler(entrada / "doses_d1_1ano.csv")
+    anos_nv, nascidos = ler(entrada / "nascidos_vivos.csv")
+    idx_doses = {a: i for i, a in enumerate(anos_doses)}
+    idx_nv = {a: i for i, a in enumerate(anos_nv)}
+
+    linhas, divergencias = [], []
+    for cod, reg in cobertura.items():
+        for i, ano in enumerate(anos):
+            oficial = reg["v"][i]
+            n_doses = doses.get(cod, {}).get("v", [None] * len(anos_doses))[idx_doses[ano]] \
+                if ano in idx_doses and cod in doses else None
+            nv_mesmo = nascidos.get(cod, {}).get("v", [None] * len(anos_nv))[idx_nv[ano]] \
+                if ano in idx_nv and cod in nascidos else None
+            anterior = str(int(ano) - 1)
+            nv_coorte = nascidos.get(cod, {}).get("v", [None] * len(anos_nv))[idx_nv[anterior]] \
+                if anterior in idx_nv and cod in nascidos else None
+
+            rec_mesmo = round(100 * n_doses / nv_mesmo, 2) if (n_doses is not None and nv_mesmo) else None
+            rec_coorte = round(100 * n_doses / nv_coorte, 2) if (n_doses is not None and nv_coorte) else None
+            div = round(oficial - rec_coorte, 2) if (oficial is not None and rec_coorte is not None) else None
+            if div is not None:
+                divergencias.append(div)
+
+            linhas.append({
+                "codigo": cod, "municipio": reg["nome"],
+                "uf": UF.get(int(cod[:2]), ""), "ano": ano,
+                "doses_d1_1ano": n_doses,
+                "nascidos_vivos_mesmo_ano": nv_mesmo,
+                "nascidos_vivos_ano_anterior": nv_coorte,
+                "cobertura_oficial": oficial,
+                "cobertura_recalc_mesmo_ano": rec_mesmo,
+                "cobertura_recalc_coorte": rec_coorte,
+                "divergencia_oficial_menos_coorte_pp": div,
+            })
+
+    escrever(saida / "cobertura_recalculada.csv", linhas)
+
+    def mediana_de(campo: str, ano: str) -> float | None:
+        vals = [r[campo] for r in linhas
+                if r["ano"] == ano and r[campo] is not None and 0 < r[campo] <= 150]
+        return round(st.median(vals), 2) if vals else None
+
+    return {
+        "serie_recalculada_coorte": {a: mediana_de("cobertura_recalc_coorte", a) for a in anos},
+        "serie_recalculada_mesmo_ano": {a: mediana_de("cobertura_recalc_mesmo_ano", a) for a in anos},
+        "divergencia_mediana_pp": round(st.median(divergencias), 2) if divergencias else None,
+        "divergencia_acima_de_10pp": sum(1 for d in divergencias if abs(d) > 10),
+        "pares_comparaveis": len(divergencias),
+    }
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--entrada", default="data/bruto")
+    p.add_argument("--saida", default="outputs")
+    args = p.parse_args()
+    entrada, saida = Path(args.entrada), Path(args.saida)
+    saida.mkdir(parents=True, exist_ok=True)
+
+    anos, d1 = ler(entrada / "cobertura_triplice_viral_d1.csv")
+    anos2, d2 = ler(entrada / "cobertura_triplice_viral_d2.csv")
+    if anos != anos2:
+        raise SystemExit(f"D1 e D2 cobrem períodos diferentes: {anos} vs {anos2}")
+    ultimo = anos[-1]
+
+    municipal = triar(anos, d1, d2, "municipio")
+    escrever(saida / "triagem_cobertura_municipal.csv", municipal)
+
+    anos_r, r1 = ler(entrada / "cobertura_regiao_saude_d1.csv")
+    _, r2 = ler(entrada / "cobertura_regiao_saude_d2.csv")
+    regional = triar(anos_r, r1, r2, "regiao_saude")
+    escrever(saida / "triagem_regiao_saude.csv", regional)
+
+    recalculo = recalcular(entrada, saida, anos, d1)
+
     resumo = {
         "fonte": FONTE,
         "extraido_em": date.today().isoformat(),
-        "periodo": f"{anos[0]}-{anos[ultimo]}",
-        "ano_mais_recente": anos[ultimo],
-        "municipios": len(linhas),
-        "serie_d1": {ano: nacional(d1, i) for i, ano in enumerate(anos)},
-        "serie_d2": {ano: nacional(d2, i) for i, ano in enumerate(anos)},
-        "com_alerta_de_qualidade": sum(1 for r in linhas if r["qualidade_do_dado"] != "sem alerta"),
-        "abaixo_meta_ultimo_ano": sum(1 for r in linhas if r["abaixo_da_meta"]),
-        "todos_os_anos_abaixo": sum(1 for r in linhas if r["anos_abaixo_da_meta"] == len(anos)),
-        "nunca_abaixo": sum(1 for r in linhas if r["anos_abaixo_da_meta"] == 0),
+        "periodo": f"{anos[0]}-{ultimo}",
+        "ano_mais_recente": ultimo,
+        "municipios": len(municipal),
+        "regioes_de_saude": len(regional),
+        "serie_d1": {a: serie(d1, i) for i, a in enumerate(anos)},
+        "serie_d2": {a: serie(d2, i) for i, a in enumerate(anos)},
+        "com_alerta_de_qualidade": sum(1 for r in municipal if r["qualidade_do_dado"] != "sem alerta"),
+        "abaixo_meta_ultimo_ano": sum(1 for r in municipal if r["abaixo_da_meta"]),
+        "nunca_abaixo": sum(1 for r in municipal if r["anos_abaixo_da_meta"] == 0),
+        "regioes_abaixo_meta": sum(1 for r in regional if r["abaixo_da_meta"]),
+        "recalculo": recalculo,
     }
 
     por_uf: dict[str, dict] = {}
-    for r in linhas:
+    for r in municipal:
         if not r["uf"]:
             continue
-        g = por_uf.setdefault(r["uf"], {"uf": r["uf"], "municipios": 0, "abaixo_d1": 0,
-                                        "abaixo_d2": 0, "_d": []})
+        g = por_uf.setdefault(r["uf"], {"uf": r["uf"], "municipios": 0,
+                                        "abaixo_d1": 0, "abaixo_d2": 0, "_d": []})
         g["municipios"] += 1
         g["abaixo_d1"] += bool(r["abaixo_da_meta"])
-        g["abaixo_d2"] += bool(r[chave_d2] is not None and r[chave_d2] < META)
+        g["abaixo_d2"] += bool(r[f"d2_{ultimo}"] is not None and r[f"d2_{ultimo}"] < META)
         if r["deficit_acumulado_pp"] is not None:
             g["_d"].append(r["deficit_acumulado_pp"])
     for g in por_uf.values():
@@ -176,23 +274,14 @@ def construir(entrada: Path, saida: Path) -> dict:
 
     (saida / "resumo_nacional.json").write_text(
         json.dumps(resumo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return resumo
 
-
-def main() -> int:
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--entrada", default="data/bruto")
-    p.add_argument("--saida", default="outputs")
-    args = p.parse_args()
-    r = construir(Path(args.entrada), Path(args.saida))
-    ano = r["ano_mais_recente"]
-    print(f"{r['municipios']} municípios, {r['periodo']}")
-    print(f"  D1 {ano}: mediana {r['serie_d1'][ano]['mediana']}%, "
-          f"{r['serie_d1'][ano]['abaixo_meta']} abaixo da meta")
-    print(f"  D2 {ano}: mediana {r['serie_d2'][ano]['mediana']}%, "
-          f"{r['serie_d2'][ano]['abaixo_meta']} abaixo da meta")
-    print(f"  {r['com_alerta_de_qualidade']} com alerta de qualidade, "
-          f"{r['nunca_abaixo']} nunca abaixo da meta")
+    print(f"{resumo['municipios']} municípios e {resumo['regioes_de_saude']} regiões, {resumo['periodo']}")
+    print(f"  D1 {ultimo}: mediana {resumo['serie_d1'][ultimo]['mediana']}%, "
+          f"{resumo['serie_d1'][ultimo]['abaixo_meta']} abaixo da meta")
+    print(f"  D2 {ultimo}: mediana {resumo['serie_d2'][ultimo]['mediana']}%, "
+          f"{resumo['serie_d2'][ultimo]['abaixo_meta']} abaixo da meta")
+    print(f"  recálculo: divergência mediana {recalculo['divergencia_mediana_pp']} p.p., "
+          f"{recalculo['divergencia_acima_de_10pp']} pares acima de 10 p.p.")
     return 0
 
 

@@ -36,17 +36,25 @@ jobs:
           python - <<'PY'
           import json, csv, sys
           r = json.load(open('outputs/resumo_nacional.json'))
-          linhas = sum(1 for _ in csv.DictReader(open('outputs/triagem_cobertura_municipal.csv', encoding='utf-8')))
+          def linhas(p):
+              with open(p, encoding='utf-8') as fh:
+                  return sum(1 for _ in csv.DictReader(fh))
           problemas = []
           if r['municipios'] < 5000:
               problemas.append(f"só {r['municipios']} municípios")
-          if linhas != r['municipios']:
-              problemas.append(f"CSV com {linhas} linhas e resumo com {r['municipios']}")
+          if r['regioes_de_saude'] < 400:
+              problemas.append(f"só {r['regioes_de_saude']} regiões de saúde")
+          if linhas('outputs/triagem_cobertura_municipal.csv') != r['municipios']:
+              problemas.append('triagem municipal em desacordo com o resumo')
+          if linhas('outputs/triagem_regiao_saude.csv') != r['regioes_de_saude']:
+              problemas.append('triagem regional em desacordo com o resumo')
+          if not r['recalculo']['pares_comparaveis']:
+              problemas.append('o recálculo não comparou nenhum par')
           if not r['serie_d1'] or not r['serie_d2']:
               problemas.append('série vazia')
           if problemas:
               sys.exit('saída inconsistente: ' + '; '.join(problemas))
-          print(f"ok: {r['municipios']} municípios, {r['periodo']}")
+          print(f"ok: {r['municipios']} municípios, {r['regioes_de_saude']} regiões, {r['periodo']}")
           PY
 
       - name: Publicar se mudou
