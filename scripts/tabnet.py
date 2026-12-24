@@ -145,7 +145,10 @@ class Consulta:
 
     def _buscar(self, caminho: str, corpo: bytes | None = None,
                 timeout: int = TIMEOUT_CONSULTA) -> bytes:
-        url = f"{self.esquema}://{HOST}/cgi/{caminho}"
+        # O motor novo devolve o link do CSV relativo a /cgi/; o clássico às
+        # vezes devolve caminho absoluto. Aceitamos os dois.
+        prefixo = "" if caminho.startswith("/") else "/cgi/"
+        url = f"{self.esquema}://{HOST}{prefixo}{caminho}"
         try:
             return _abrir(url, corpo, timeout)
         except urllib.error.HTTPError as e:
@@ -214,7 +217,7 @@ class Consulta:
         inicio = time.monotonic()
         html = self._buscar(f"{self.motor['consulta']}?{self.definicao}", corpo).decode("iso-8859-1", "replace")
         print(f"    consulta respondeu em {time.monotonic() - inicio:.0f}s", flush=True)
-        m = re.search(r'HREF=["\']?(csv/[A-Za-z0-9_.-]+\.csv)', html, re.I)
+        m = re.search(r'href=["\']?([^"\'>\s]+\.csv)', html, re.I)
         if not m:
             texto = re.sub(r"<[^>]+>", " ", html)
             texto = re.sub(r"\s+", " ", texto).strip()[:300]
