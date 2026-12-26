@@ -26,6 +26,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      # O parsing é testado antes de falar com o DATASUS: se a leitura quebrou,
+      # não adianta gastar meia hora de extração para descobrir depois.
+      - name: Testar o parsing
+        run: |
+          pip install pytest pandas
+          python -m pytest tests/ -q
+
       - name: Extrair do TabNet
         run: python scripts/extrair_tabnet.py --ano-inicial 2015 --saida data/bruto
 

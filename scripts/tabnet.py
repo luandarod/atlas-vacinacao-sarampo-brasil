@@ -1,5 +1,9 @@
 """Cliente mínimo do TabNet/DATASUS, sem dependências externas.
 
+CÓPIA CANÔNICA. Outros projetos que falam com o TabNet mantêm uma cópia
+vendorizada deste arquivo e um teste que falha quando as duas divergem.
+Corrija aqui primeiro.
+
 O TabNet não tem API. O caminho é o mesmo que um humano faria no navegador: ler
 o formulário, montar a consulta e pegar o CSV que ele gera do lado do servidor.
 O formulário é lido a cada execução em vez de ter parâmetros fixos no código,
@@ -178,9 +182,30 @@ class Consulta:
         disponiveis = ", ".join(sorted({t for _, t in self.form.selects[campo]})[:15])
         raise ErroDoTabnet(f"'{alvo}' não existe em {campo}. Há: {disponiveis}")
 
+    @property
+    def campo_periodo(self) -> str:
+        """Acha o campo de período pelo conteúdo, não pelo nome.
+
+        O nome muda de base para base: PAno nas de imunização, Arquivos no
+        motor clássico, "PAno do diagnóstico" no Painel-Oncologia. O que não
+        muda é que as opções dele são anos de quatro dígitos.
+        """
+        preferido = self.motor["periodo"]
+        candidatos = [
+            campo for campo, opcoes in self.form.selects.items()
+            if sum(1 for _, t in opcoes if t.strip().isdigit() and len(t.strip()) == 4) >= 2
+        ]
+        if not candidatos:
+            raise ErroDoTabnet(f"{self.definicao} não tem campo de período com anos")
+        for campo in candidatos:
+            if campo == preferido:
+                return campo
+        # Entre vários, o que começa pelo nome esperado vem primeiro.
+        candidatos.sort(key=lambda c: (not c.startswith(preferido), len(c)))
+        return candidatos[0]
+
     def anos_disponiveis(self) -> list[str]:
-        campo = self.motor["periodo"]
-        return sorted({t.strip() for _, t in self.form.selects.get(campo, [])
+        return sorted({t.strip() for _, t in self.form.selects[self.campo_periodo]
                        if t.strip().isdigit()}, reverse=True)
 
     def rodar(self, linha: str, coluna: str, incremento: str,
@@ -194,7 +219,7 @@ class Consulta:
             ("Incremento", self._opcao("Incremento", incremento)),
         ]
 
-        campo_periodo = self.motor["periodo"]
+        campo_periodo = self.campo_periodo
         periodos = [(v, t) for v, t in self.form.selects[campo_periodo]
                     if t.strip().isdigit()
                     and int(t) >= ano_inicial
@@ -205,7 +230,7 @@ class Consulta:
 
         # Toda seleção fica em "todas as categorias", menos as que o chamador fixa.
         for campo in self.form.selects:
-            if not campo.startswith("S") or campo.startswith("Sel"):
+            if not campo.startswith("S") or campo.startswith("Sel") or campo == campo_periodo:
                 continue
             rotulo = campo[1:].replace("_", " ")
             escolhido = next((v for k, v in selecoes.items()
