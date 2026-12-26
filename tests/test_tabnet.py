@@ -177,3 +177,36 @@ class TestTriagem(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestConferirRegressao(unittest.TestCase):
+    def setUp(self):
+        from conferir_regressao import comparar
+        self.comparar = comparar
+        self.antes = {
+            "municipios": 5570,
+            "serie_d1": {"2022": {"mediana": 91.66}},
+            "recalculo": {"pares_comparaveis": 44560},
+            "ponte": {"serie_ponte": {"2025": {"mediana": 91.36}}},
+        }
+
+    def test_aceita_variacao_normal(self):
+        agora = {
+            "municipios": 5570,
+            "serie_d1": {"2022": {"mediana": 92.4}},
+            "recalculo": {"pares_comparaveis": 44700},
+            "ponte": {"serie_ponte": {"2025": {"mediana": 92.0}}},
+        }
+        self.assertEqual(self.comparar(self.antes, agora), [])
+
+    def test_pega_salto_de_mediana(self):
+        agora = dict(self.antes, serie_d1={"2022": {"mediana": 10.0}})
+        self.assertTrue(any("saltou" in p for p in self.comparar(self.antes, agora)))
+
+    def test_pega_ano_que_sumiu(self):
+        agora = dict(self.antes, serie_d1={})
+        self.assertTrue(any("sumiram" in p for p in self.comparar(self.antes, agora)))
+
+    def test_pega_ponte_que_desapareceu(self):
+        agora = dict(self.antes, ponte=None)
+        self.assertTrue(any("ponte desapareceu" in p for p in self.comparar(self.antes, agora)))

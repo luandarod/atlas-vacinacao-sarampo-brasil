@@ -95,6 +95,11 @@ jobs:
           print(f"ok: {r['municipios']} municípios, {r['regioes_de_saude']} regiões, {r['periodo']}")
           PY
 
+      - name: Comparar com a execução anterior
+        run: |
+          git show HEAD:outputs/resumo_nacional.json > /tmp/anterior.json 2>/dev/null || true
+          python scripts/conferir_regressao.py --anterior /tmp/anterior.json
+
       - name: Publicar se mudou
         run: |
           git config user.name  'github-actions[bot]'
@@ -107,3 +112,15 @@ jobs:
           ANO=$(python -c "import json;print(json.load(open('outputs/resumo_nacional.json'))['periodo'])")
           git commit -m "Atualizar cobertura do TabNet ($ANO)"
           git push
+
+      - name: Avisar se a rotina quebrou
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create \
+            --title "A rotina do Atlas falhou em $(date +%Y-%m-%d)" \
+            --body "A execução agendada falhou. Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Causas prováveis, em ordem: o TabNet mudou o formulário de alguma base, o DATASUS está fora do ar, ou a comparação com a execução anterior barrou uma variação grande demais. Os dados publicados seguem no ar, com a última extração que passou." \
+            --label "pipeline" 2>/dev/null || echo 'não consegui abrir a issue'
