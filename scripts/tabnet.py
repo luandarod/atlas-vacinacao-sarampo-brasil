@@ -221,9 +221,15 @@ class Consulta:
                 if re.search(r"(?:19|20)\d{2}", t)]
 
     def rodar(self, linha: str, coluna: str, incremento: str,
-              ano_inicial: int, ano_final: int | None = None,
-              selecoes: dict[str, str] | None = None) -> str:
-        """Devolve o CSV cru que o TabNet gera para essa consulta."""
+              ano_inicial: int | None = None, ano_final: int | None = None,
+              selecoes: dict[str, str] | None = None,
+              periodos_fixos: list[str] | None = None) -> str:
+        """Devolve o CSV cru que o TabNet gera para essa consulta.
+
+        Com periodos_fixos, usa exatamente esses valores de período em vez de
+        filtrar por ano. É o que o CNES exige: lá o período é a competência
+        mensal ("Nov/2026"), e normalmente se quer uma só, a mais recente.
+        """
         selecoes = selecoes or {}
         campos: list[tuple[str, str]] = [
             ("Linha", self._opcao("Linha", linha)),
@@ -232,13 +238,18 @@ class Consulta:
         ]
 
         campo_periodo = self.campo_periodo
-        periodos = [(v, t) for v, t in self.form.selects[campo_periodo]
-                    if t.strip().isdigit()
-                    and int(t) >= ano_inicial
-                    and (ano_final is None or int(t) <= ano_final)]
-        if not periodos:
-            raise ErroDoTabnet(f"{self.definicao} não tem anos a partir de {ano_inicial}")
-        campos += [(campo_periodo, v) for v, _ in periodos]
+        if periodos_fixos is not None:
+            if not periodos_fixos:
+                raise ErroDoTabnet("periodos_fixos veio vazio")
+            campos += [(campo_periodo, v) for v in periodos_fixos]
+        else:
+            periodos = [(v, t) for v, t in self.form.selects[campo_periodo]
+                        if t.strip().isdigit()
+                        and int(t) >= ano_inicial
+                        and (ano_final is None or int(t) <= ano_final)]
+            if not periodos:
+                raise ErroDoTabnet(f"{self.definicao} não tem anos a partir de {ano_inicial}")
+            campos += [(campo_periodo, v) for v, _ in periodos]
 
         # Toda seleção fica em "todas as categorias", menos as que o chamador fixa.
         for campo in self.form.selects:
