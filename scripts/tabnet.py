@@ -188,12 +188,14 @@ class Consulta:
 
         O nome muda de base para base: PAno nas de imunização, Arquivos no
         motor clássico, "PAno do diagnóstico" no Painel-Oncologia. O que não
-        muda é que as opções dele são anos de quatro dígitos.
+        muda é que as opções trazem um ano de quatro dígitos, seja sozinho
+        ("2024") ou dentro de uma competência mensal ("Nov/2024", no CNES).
         """
         preferido = self.motor["periodo"]
+        tem_ano = lambda t: bool(re.search(r"(?:^|\D)(19|20)\d{2}(?:\D|$)", t.strip()))
         candidatos = [
             campo for campo, opcoes in self.form.selects.items()
-            if sum(1 for _, t in opcoes if t.strip().isdigit() and len(t.strip()) == 4) >= 2
+            if sum(1 for _, t in opcoes if tem_ano(t)) >= 2
         ]
         if not candidatos:
             raise ErroDoTabnet(f"{self.definicao} não tem campo de período com anos")
@@ -205,8 +207,18 @@ class Consulta:
         return candidatos[0]
 
     def anos_disponiveis(self) -> list[str]:
-        return sorted({t.strip() for _, t in self.form.selects[self.campo_periodo]
-                       if t.strip().isdigit()}, reverse=True)
+        """Os anos cobertos, mesmo quando o período vem como competência mensal."""
+        anos = set()
+        for _, texto in self.form.selects[self.campo_periodo]:
+            m = re.search(r"(?:^|\D)((?:19|20)\d{2})(?:\D|$)", texto.strip())
+            if m:
+                anos.add(m.group(1))
+        return sorted(anos, reverse=True)
+
+    def periodos_disponiveis(self) -> list[tuple[str, str]]:
+        """(valor, rótulo) de cada período, na ordem em que o TabNet os lista."""
+        return [(v, t.strip()) for v, t in self.form.selects[self.campo_periodo]
+                if re.search(r"(?:19|20)\d{2}", t)]
 
     def rodar(self, linha: str, coluna: str, incremento: str,
               ano_inicial: int, ano_final: int | None = None,
